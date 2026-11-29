@@ -40,6 +40,12 @@ export const getCardDescription = (period) => {
 
 export const SIDEBAR_BREAKPOINT = "(min-width: 1024px)";
 
+export const SECCION_EN_CONSTRUCCION_COPY = {
+  etiqueta: "Muy pronto",
+  mensaje: "Estamos preparando esta sección para que tengas tu dinero aún más claro. Mientras tanto, revisa tu estado actual.",
+  accion: "Ir a mi estado actual",
+};
+
 export const SIDEBAR_SECTIONS = [
   {
     id: "resumen",

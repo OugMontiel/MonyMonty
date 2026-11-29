@@ -75,6 +75,11 @@ const isActive = (path) => route.path.startsWith(path);
     color var(--dur-fast) var(--ease-out);
 }
 
+.mm-nav-item span,
+.mm-nav-group {
+  animation: mm-fade-in var(--dur-base) var(--ease-out) both;
+}
+
 .mm-nav-item:hover {
   background: var(--surface-2);
   color: var(--ink);
@@ -159,6 +164,15 @@ const isActive = (path) => route.path.startsWith(path);
   }
   to {
     transform: scaleY(1);
+  }
+}
+
+@keyframes mm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 

@@ -12,7 +12,9 @@ defineExpose({toggle});
 
 const mediaQuery = window.matchMedia(SIDEBAR_BREAKPOINT);
 const isDesktop = ref(mediaQuery.matches);
+// collapsed controla el ancho; compact controla el contenido (textos y logo)
 const collapsed = ref(false);
+const compact = ref(false);
 const drawerVisible = ref(false);
 
 const toggleLabel = computed(() => (collapsed.value ? "Expandir menú" : "Colapsar menú"));
@@ -20,12 +22,21 @@ const toggleIcon = computed(() => (collapsed.value ? "ion:chevron-forward-outlin
 
 // En escritorio colapsa/expande; en móvil abre/cierra el drawer
 function toggle() {
-  if (isDesktop.value) {
-    collapsed.value = !collapsed.value;
+  if (!isDesktop.value) {
+    drawerVisible.value = !drawerVisible.value;
     return;
   }
-  drawerVisible.value = !drawerVisible.value;
+  collapsed.value = !collapsed.value;
+  // Al colapsar, el contenido se oculta de inmediato; al expandir espera a que termine el ancho
+  if (collapsed.value) {
+    compact.value = true;
+  }
 }
+
+const onSideTransitionEnd = (event) => {
+  if (event.target !== event.currentTarget || event.propertyName !== "width") return;
+  compact.value = collapsed.value;
+};
 
 const closeDrawer = () => {
   drawerVisible.value = false;
@@ -46,9 +57,9 @@ onBeforeUnmount(() => {
 
 <template>
   <!-- Desktop Sidebar -->
-  <aside v-if="isDesktop" class="mm-side" :class="{'is-collapsed': collapsed}">
+  <aside v-if="isDesktop" class="mm-side" :class="{'is-collapsed': collapsed, 'is-compact': compact}" @transitionend="onSideTransitionEnd">
     <div class="mm-side-head">
-      <img v-if="collapsed" class="mm-logo-mark" :src="isotipo" alt="MonyMonty" />
+      <img v-if="compact" class="mm-logo-mark" :src="isotipo" alt="MonyMonty" />
       <img v-else class="mm-logo" :src="logo" alt="MonyMonty" />
       <button
         type="button"
@@ -62,7 +73,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <SidebarNav :collapsed="collapsed" />
+    <SidebarNav :collapsed="compact" />
   </aside>
 
   <!-- Mobile Drawer -->
@@ -79,7 +90,8 @@ onBeforeUnmount(() => {
 .mm-side {
   position: sticky;
   top: 0;
-  z-index: 6;
+  /* Por encima del header (z-30) para que el botón de colapsar no quede tapado */
+  z-index: 40;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -101,13 +113,12 @@ onBeforeUnmount(() => {
 }
 
 .mm-side-head {
-  position: relative;
   display: flex;
   align-items: center;
   min-height: 48px;
 }
 
-.mm-side.is-collapsed .mm-side-head {
+.mm-side.is-compact .mm-side-head {
   justify-content: center;
 }
 
@@ -117,6 +128,7 @@ onBeforeUnmount(() => {
   object-fit: contain;
   object-position: left;
   margin: 2px 8px 8px;
+  animation: mm-fade-in var(--dur-base) var(--ease-out) both;
 }
 
 .mm-logo-mark {
@@ -124,17 +136,19 @@ onBeforeUnmount(() => {
   height: 34px;
   object-fit: contain;
   margin: 2px auto 8px;
+  animation: mm-fade-in var(--dur-base) var(--ease-out) both;
 }
 
 .mm-side-toggle {
+  /* Anclado al borde del aside: centrado sobre la línea divisoria y alineado con el logo */
   position: absolute;
-  top: 50%;
-  right: -31px;
+  top: 29px;
+  right: -15px;
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  margin-top: -15px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
@@ -148,10 +162,6 @@ onBeforeUnmount(() => {
     box-shadow var(--dur-base);
 }
 
-.mm-side.is-collapsed .mm-side-toggle {
-  right: -27px;
-}
-
 .mm-side-toggle:hover {
   background: var(--brand-tint);
   color: var(--brand-ink);
@@ -162,5 +172,14 @@ onBeforeUnmount(() => {
 .mm-side-toggle:focus-visible {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;
+}
+
+@keyframes mm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 </style>
