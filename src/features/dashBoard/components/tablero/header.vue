@@ -1,20 +1,30 @@
 <script setup>
 import {useToast} from "primevue/usetoast";
-import {computed, onMounted, ref} from "vue";
-import {useRouter} from "vue-router";
+import {computed, onMounted, onBeforeUnmount, ref} from "vue";
+import {useRouter, useRoute} from "vue-router";
 import {Icon} from "@iconify/vue";
+
+import CreateMovimientoModal from "../../../movimientos/components/modals/CreateMovimientoModal.vue";
 
 import {userData} from "../../logic/user.js";
 import {useAuth} from "../../../auth/logic/useAuth.js";
+import {USER_MENU_ITEMS} from "../../logic/dashBoardConstants.js";
 
-// Estados reactivos para mejor control
+import {dataDashBoardStore} from "../../../../stores/contexto/dataDashBoardStore";
+
+defineEmits(["toggle-menu"]);
+
 const toast = useToast();
 const router = useRouter();
+const route = useRoute();
 const {logout} = useAuth();
 const {cargarUsuario, usuario: cachedUsuario} = userData();
+const storeData = dataDashBoardStore();
+
 const isLoading = ref(false);
 const usuario = ref(cachedUsuario ? cachedUsuario.value : null);
-const userMenuPopover = ref();
+const isUserMenuOpen = ref(false);
+const isMovimientoModalOpen = ref(false);
 
 const displayName = computed(() => {
   if (!usuario.value) return "";
@@ -23,26 +33,26 @@ const displayName = computed(() => {
   return `${nombre} ${apellido}`.trim();
 });
 
-const planLabel = computed(() => usuario.value?.planId || "Plan sin asignar");
-
-const avatarLabel = computed(() => usuario.value?.nombre?.[0]?.toUpperCase());
-
-const planSeverity = computed(() => {
-  const plan = (usuario.value?.planId || "").toString().toLowerCase();
-  if (plan.includes("pro") || plan.includes("premium")) return "success";
-  if (plan.includes("free") || plan.includes("gratuito")) return "info";
-  return "secondary";
+const iniciales = computed(() => {
+  if (!usuario.value) return "";
+  const nombre = usuario.value.nombre?.[0] ?? "";
+  const apellido = usuario.value.apellido?.[0] ?? "";
+  return `${nombre}${apellido}`.toUpperCase();
 });
 
-// Toggle del popover
-const toggleUserMenu = (event) => {
-  userMenuPopover.value.toggle(event);
+const planLabel = computed(() => usuario.value?.planId || "Plan sin asignar");
+
+const toggleUserMenu = () => {
+  isUserMenuOpen.value = !isUserMenuOpen.value;
 };
 
-// Handlers para las acciones del menú
-const handleMenuAction = (action) => {
-  userMenuPopover.value.hide();
+const closeUserMenu = () => {
+  isUserMenuOpen.value = false;
+};
 
+// Acciones del menú que aún no tienen vista propia
+const handleMenuAction = (action) => {
+  closeUserMenu();
   toast.add({
     severity: "info",
     summary: "En Desarrollo",
@@ -51,14 +61,22 @@ const handleMenuAction = (action) => {
   });
 };
 
-// Función para manejar el logout (movida desde sidebar.vue)
+// Atajo Ctrl/Cmd + K para abrir la búsqueda
+const onBuscarShortcut = (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+  event.preventDefault();
+  handleMenuAction("Buscar");
+};
+
 const handleLogout = () => {
-  userMenuPopover.value.hide();
+  closeUserMenu();
   logout();
   router.push("/");
 };
 
 onMounted(async () => {
+  window.addEventListener("keydown", onBuscarShortcut);
+
   // Si ya hay datos del usuario
   if (usuario.value) {
     return;
@@ -90,148 +108,300 @@ onMounted(async () => {
     isLoading.value = false;
   }
 });
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onBuscarShortcut);
+});
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 backdrop-blur-xl">
-    <div class="flex items-center justify-between gap-4 px-4 py-3 lg:px-6 xl:px-8">
-      <button
-        type="button"
-        class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white/80 p-2 text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        aria-label="Abrir menú lateral"
-        @click="$emit('toggle-menu')"
-      >
-        <Icon icon="ion:menu-outline" class="w-6 h-6" />
+  <!-- display: contents mantiene el sticky del header sin crear una caja extra -->
+  <div class="tema topbar-scope" data-theme="light">
+    <header class="barra-superior">
+      <button type="button" class="btn icon ghost" aria-label="Abrir menú lateral" @click="$emit('toggle-menu')">
+        <Icon icon="ion:menu-outline" :width="22" :height="22" />
       </button>
 
-      <div class="flex flex-1 items-center justify-end">
-        <!-- Loading state -->
-        <div v-if="isLoading" class="flex items-center gap-3">
-          <Skeleton shape="circle" size="3.25rem" class="shadow" />
-          <div class="flex flex-col gap-2 text-right">
-            <Skeleton width="9rem" height="0.85rem" />
-            <Skeleton width="6rem" height="0.7rem" />
-          </div>
-        </div>
+      <!-- Título de la vista -->
+      <div class="grow">
+        <div v-if="route.meta.crumb" class="crumb">{{ route.meta.crumb }}</div>
+        <h1 v-if="route.meta.title" class="t-h1">{{ route.meta.title }}</h1>
+      </div>
 
-        <!-- User profile - Clickable -->
+      <!-- Búsqueda -->
+      <button type="button" class="btn buscar" aria-keyshortcuts="Control+K" @click="handleMenuAction('Buscar')">
+        <Icon icon="ion:search-outline" :width="18" :height="18" />
+        <span class="grow buscar-texto">Buscar…</span>
+        <span class="kbd">Ctrl</span>
+        <span class="kbd">K</span>
+      </button>
+
+      <!-- Notificaciones -->
+      <button type="button" class="btn icon" aria-label="Notificaciones" @click="handleMenuAction('Notificaciones')">
+        <Icon icon="ion:notifications-outline" :width="20" :height="20" />
+      </button>
+
+      <button type="button" class="btn primary" @click="isMovimientoModalOpen = true">
+        <Icon icon="ion:add-outline" :width="20" :height="20" />
+        Nuevo
+      </button>
+
+      <!-- Usuario -->
+      <div v-if="isLoading" class="row gap-3">
+        <Skeleton shape="circle" size="2rem" />
+        <Skeleton width="7rem" height="0.85rem" />
+      </div>
+
+      <div v-else class="topuser-wrap" @keydown.esc="closeUserMenu">
         <button
-          v-else
           type="button"
-          class="inline-flex items-center gap-4 rounded-2xl border border-slate-100 bg-white/90 px-4 py-3 shadow-sm transition-all duration-200 hover:shadow-md hover:border-primary/30 hover:bg-white sm:items-center sm:px-3 sm:py-2 md:flex-row cursor-pointer"
+          class="topuser"
+          :class="{'is-on': isUserMenuOpen}"
+          aria-haspopup="menu"
+          :aria-expanded="isUserMenuOpen"
+          :aria-label="`Menú de usuario, ${displayName}`"
           @click="toggleUserMenu"
-          aria-label="Abrir menú de usuario"
         >
-          <div class="text-right sm:text-right">
-            <p class="m-0 text-xs uppercase tracking-[0.12em] text-slate-400">Tu cuenta</p>
-            <h3 class="m-0 text-lg font-semibold text-slate-900 sm:text-base">{{ displayName }}</h3>
-            <div class="mt-1 flex items-center justify-end gap-2">
-              <Tag :value="planLabel" :severity="planSeverity" class="text-[11px] py-0.5 px-2 font-medium" rounded />
-              <span class="text-[11px] text-slate-500" v-if="usuario?.correo">{{ usuario.correo }}</span>
-            </div>
-          </div>
-
-          <Avatar
-            :label="avatarLabel"
-            :image="usuario?.avatar"
-            icon="pi pi-user"
-            size="large"
-            shape="circle"
-            class="shadow-md ring-2 ring-primary/15 ring-offset-2"
-          />
+          <span class="avatar topuser-avatar">{{ iniciales }}</span>
+          <span class="topuser-name">{{ displayName }}</span>
+          <Icon icon="ion:chevron-down-outline" :width="16" :height="16" class="topuser-chev" />
         </button>
 
-        <!-- User Menu Popover -->
-        <Popover ref="userMenuPopover" class="user-menu-popover">
-          <div class="w-72">
-            <!-- Menu Actions -->
-            <div class="py-2">
-              <!-- Mi perfil -->
-              <button
-                type="button"
-                class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-50"
-                @click="handleMenuAction('Mi perfil')"
-              >
-                <Icon icon="ion:person-outline" class="w-5 h-5 text-slate-600" />
-                <span class="text-sm font-medium text-slate-700">Mi perfil</span>
-              </button>
-
-              <!-- Configuración -->
-              <button
-                type="button"
-                class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-50"
-                @click="handleMenuAction('Configuración')"
-              >
-                <Icon icon="ion:settings-outline" class="w-5 h-5 text-slate-600" />
-                <span class="text-sm font-medium text-slate-700">Configuración</span>
-              </button>
-
-              <!-- Plan y facturación -->
-              <button
-                type="button"
-                class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-50"
-                @click="handleMenuAction('Plan y facturación')"
-              >
-                <Icon icon="ion:card-outline" class="w-5 h-5 text-slate-600" />
-                <span class="text-sm font-medium text-slate-700">Plan y facturación</span>
-              </button>
+        <template v-if="isUserMenuOpen">
+          <div class="usermenu-scrim" @click="closeUserMenu"></div>
+          <div class="usermenu" role="menu" aria-label="Cuenta">
+            <div class="usermenu-hero">
+              <span class="avatar usermenu-avatar">{{ iniciales }}</span>
+              <div class="grow">
+                <b class="ellipsis usermenu-name">{{ displayName }}</b>
+                <span v-if="usuario?.correo" class="t-xs muted ellipsis usermenu-mail">{{ usuario.correo }}</span>
+              </div>
             </div>
 
-            <!-- Logout Section -->
-            <div class="border-t border-slate-200 py-2">
+            <div class="usermenu-plan">
+              <span class="badge brand">{{ planLabel }}</span>
+              <span class="t-sm muted">Tu plan actual</span>
+            </div>
+
+            <div class="usermenu-body">
               <button
+                v-for="(item, index) in USER_MENU_ITEMS"
+                :key="item.id"
                 type="button"
-                class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-red-50 focus:outline-none focus:bg-red-50"
-                @click="handleLogout"
+                class="menu-item usermenu-item"
+                role="menuitem"
+                :style="{'--i': index}"
+                @click="handleMenuAction(item.title)"
               >
-                <Icon icon="ion:log-out-outline" class="w-5 h-5 text-red-600" />
-                <span class="text-sm font-medium text-red-600">Cerrar sesión</span>
+                <Icon :icon="item.icon" :width="18" :height="18" class="usermenu-ico" />
+                <span class="grow">
+                  {{ item.title }}
+                  <span class="usermenu-sub">{{ item.subtitle }}</span>
+                </span>
+              </button>
+
+              <div class="usermenu-sep"></div>
+
+              <button type="button" class="menu-item usermenu-item danger" role="menuitem" @click="handleLogout">
+                <Icon icon="ion:log-out-outline" :width="18" :height="18" />
+                <span class="grow">Cerrar sesión</span>
               </button>
             </div>
           </div>
-        </Popover>
+        </template>
       </div>
-    </div>
-  </header>
+    </header>
+
+    <CreateMovimientoModal v-model:visible="isMovimientoModalOpen" @saved="storeData.fetchAll()" />
+  </div>
 </template>
 
 <style scoped>
-/* Animaciones del Popover */
-:deep(.p-popover) {
-  animation: popoverFadeIn 0.2s ease-out;
-  box-shadow:
-    0 10px 40px rgba(0, 0, 0, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.08);
-  border-radius: 1rem;
-  border: 1px solid rgba(226, 232, 240, 0.8);
+.topbar-scope {
+  display: contents;
 }
 
-:deep(.p-popover-enter-from) {
-  opacity: 0;
-  transform: scale(0.95) translateY(-8px);
+/* Botón de búsqueda */
+.buscar {
+  width: 220px;
+  justify-content: flex-start;
+  color: var(--ink-muted);
+  font-weight: 600;
 }
 
-:deep(.p-popover-enter-active) {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+.buscar-texto {
+  text-align: left;
 }
 
-:deep(.p-popover-leave-to) {
-  opacity: 0;
-  transform: scale(0.95) translateY(-8px);
+/* Botón de usuario */
+.topuser-wrap {
+  position: relative;
+  flex: none;
 }
 
-:deep(.p-popover-leave-active) {
-  transition: all 0.15s cubic-bezier(0.4, 0, 1, 1);
+.topuser {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    box-shadow var(--dur-base),
+    transform var(--dur-base) var(--ease-spring);
 }
 
-@keyframes popoverFadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(-8px);
+.topuser:hover {
+  background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.topuser.is-on {
+  background: var(--surface-2);
+  box-shadow: 0 0 0 3px var(--brand-tint);
+}
+
+.topuser:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+.topuser-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.topuser-chev {
+  color: var(--ink-muted);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.topuser.is-on .topuser-chev {
+  transform: rotate(180deg);
+}
+
+/* Menú desplegable */
+.usermenu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.usermenu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 41;
+  width: 320px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top right;
+  animation: pop-in var(--dur-base) var(--ease-out) both;
+}
+
+.usermenu-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px 16px;
+  background: linear-gradient(135deg, var(--brand-tint), color-mix(in srgb, var(--balance-tint) 70%, var(--surface)));
+}
+
+.usermenu-avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.usermenu-name {
+  display: block;
+  font-size: 16px;
+}
+
+.usermenu-mail {
+  display: block;
+}
+
+.usermenu-plan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 10px 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.usermenu-body {
+  padding: 4px 8px 8px;
+}
+
+.usermenu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  animation: pop-in var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+.usermenu-item:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: -2px;
+}
+
+.usermenu-ico {
+  color: var(--ink-muted);
+}
+
+.usermenu-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.usermenu-item.danger {
+  color: var(--expense);
+}
+
+.usermenu-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--line);
+}
+
+@media (max-width: 1100px) {
+  .topuser-name {
+    display: none;
   }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+
+  .topuser {
+    padding-right: 8px;
+  }
+
+  .buscar {
+    width: auto;
+  }
+
+  .buscar-texto,
+  .buscar .kbd {
+    display: none;
   }
 }
 </style>

@@ -38,6 +38,27 @@ export const getCardDescription = (period) => {
   return CARD_PERIOD_DESCRIPTIONS[period];
 };
 
+export const USER_MENU_ITEMS = [
+  {
+    id: "perfil",
+    icon: "ion:person-outline",
+    title: "Mi perfil",
+    subtitle: "Nombre, foto y correo",
+  },
+  {
+    id: "configuracion",
+    icon: "ion:settings-outline",
+    title: "Configuración",
+    subtitle: "Idioma, moneda y avisos",
+  },
+  {
+    id: "plan",
+    icon: "ion:card-outline",
+    title: "Plan y facturación",
+    subtitle: "Pagos y facturas",
+  },
+];
+
 export const MOVEMENTS_HELP_TEXT = {
   STANDARD: "Operaciones de Ingresos y Egresos.",
   TRANSFERENCIA: "Movimientos entre tus cuentas sin efecto en el balance neto.",
