@@ -11,6 +11,19 @@ import elTablero from "../features/dashBoard/views/elTablero.vue";
 
 //rutas base
 import Dashboard from "../features/dashBoard/views/Dashboard.vue";
+import SeccionEnConstruccion from "../features/dashBoard/views/SeccionEnConstruccion.vue";
+
+import {SIDEBAR_SECTIONS} from "../features/dashBoard/logic/dashBoardConstants.js";
+
+// Secciones del menú lateral que aún no tienen vista propia
+const seccionesEnConstruccion = SIDEBAR_SECTIONS.flatMap((section) => section.items)
+  .filter((item) => item.path !== "/tablero")
+  .map((item) => ({
+    path: item.path,
+    name: item.id,
+    component: SeccionEnConstruccion,
+    meta: {title: item.title},
+  }));
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -68,6 +81,7 @@ const router = createRouter({
           name: "DashboardView",
           component: Dashboard,
         },
+        ...seccionesEnConstruccion,
       ],
     },
   ],
