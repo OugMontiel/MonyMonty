@@ -67,6 +67,10 @@ const router = createRouter({
           path: "",
           name: "DashboardView",
           component: Dashboard,
+          meta: {
+            crumb: "Resumen",
+            title: "Mi estado actual",
+          },
         },
       ],
     },
