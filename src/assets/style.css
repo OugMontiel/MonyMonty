@@ -59,6 +59,26 @@
   --texto-primario-azul-hover: #156bdc; /* Color de texto primario en azul */
   --color-letra-seleccion: #ffae00; /* Color de texto seleccionado */
 
+  /* Tokens del sistema de diseño MonyMonty */
+  --surface: #ffffff;
+  --surface-2: #f2f0ec;
+  --line: #e5e1db;
+  --ink: #2f2f2f;
+  --ink-muted: #67625b;
+  --brand: #f25c2f;
+  --brand-strong: #c9441a;
+  --brand-ink: #b23c15;
+  --brand-tint: #fff1eb;
+  --shadow-sm: 0 1px 2px rgba(31, 24, 18, 0.06), 0 1px 1px rgba(31, 24, 18, 0.04);
+  --shadow-md: 0 10px 24px -8px rgba(31, 24, 18, 0.14), 0 2px 4px rgba(31, 24, 18, 0.05);
+  --radius-md: 12px;
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
   /* Propiedades de texto */
   font-synthesis: none; /* Desactivar síntesis de fuentes */
   text-rendering: optimizeLegibility; /* Mejora la legibilidad del texto */
@@ -72,6 +92,19 @@
   --texto-primario: #ffffff; /* Color de texto principal */
   --color-fondo-nav: #333; /* Color de fondo de la barra de navegación */
   --color-fondo-hover: #555; /* Color de fondo al pasar el mouse */
+
+  /* Tokens del sistema de diseño MonyMonty (oscuro) */
+  --surface: #1b1a18;
+  --surface-2: #24221f;
+  --line: #33302c;
+  --ink: #f4f1ec;
+  --ink-muted: #b3ada5;
+  --brand: #ff6b3d;
+  --brand-strong: #ff7a4f;
+  --brand-ink: #ffab8a;
+  --brand-tint: #3a2016;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 24px -8px rgba(0, 0, 0, 0.6);
 }
 
 /* Estilos globales */
