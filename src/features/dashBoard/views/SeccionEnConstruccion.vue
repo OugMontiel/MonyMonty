@@ -8,7 +8,8 @@ const route = useRoute();
 </script>
 
 <template>
-  <section class="seccion">
+  <!-- .tema aporta los tokens del sistema de diseño (tema.css) -->
+  <section class="tema seccion" data-theme="light">
     <div class="seccion-ico">
       <Icon icon="ion:construct-outline" :width="28" :height="28" />
     </div>
@@ -32,6 +33,8 @@ const route = useRoute();
   margin: 80px auto;
   padding: 0 16px;
   text-align: center;
+  /* .tema pinta var(--bg); aquí se respeta el fondo del layout */
+  background: transparent;
 }
 
 .seccion-ico {
