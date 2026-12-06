@@ -12,6 +12,12 @@ export const INTERVALO_MS = 8000;
 // Constantes compartidas de documentos legales
 export const ACTUALIZADO = "24 de enero de 2026";
 
+// Valores de ?legal= con los que un enlace externo (landing) abre cada documento al cargar
+export const PARAM_LEGAL = {
+  terminos: "terminos",
+  privacidad: "privacidad",
+};
+
 // Constantes de Política de Privacidad (politicaPrivacidad.vue)
 // Pendiente de definir por el responsable del tratamiento (igual que en la política anterior)
 export const CORREO_PRIVACIDAD = "[privacidad@tuapp.com]";
