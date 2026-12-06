@@ -11,6 +11,30 @@ import elTablero from "../features/dashBoard/views/elTablero.vue";
 
 //rutas base
 import Dashboard from "../features/dashBoard/views/Dashboard.vue";
+import SeccionEnConstruccion from "../features/dashBoard/views/SeccionEnConstruccion.vue";
+
+import {SIDEBAR_SECTIONS} from "../features/dashBoard/logic/dashBoardConstants.js";
+
+// Lista blanca de secciones del menú lateral que se pueden renderizar: id del ítem → vista.
+// Un ítem que no esté aquí no genera ruta (y el menú lo oculta). Cuando las secciones
+// dependan del plan del cliente, este mapa se cruzará con la lista que entregue el backend.
+const VISTAS_POR_SECCION = {
+  movimientos: SeccionEnConstruccion,
+  reportes: SeccionEnConstruccion,
+  gastos: SeccionEnConstruccion,
+  ingresos: SeccionEnConstruccion,
+  cuentas: SeccionEnConstruccion,
+  categorias: SeccionEnConstruccion,
+};
+
+const rutasDeSecciones = SIDEBAR_SECTIONS.flatMap((section) => section.items)
+  .filter((item) => Object.hasOwn(VISTAS_POR_SECCION, item.id))
+  .map((item) => ({
+    path: item.path,
+    name: item.id,
+    component: VISTAS_POR_SECCION[item.id],
+    meta: {title: item.title},
+  }));
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -65,9 +89,11 @@ const router = createRouter({
       children: [
         {
           path: "",
-          name: "DashboardView",
+          // Mismo nombre que el id del ítem en SIDEBAR_SECTIONS para que el menú lo reconozca
+          name: "tablero",
           component: Dashboard,
         },
+        ...rutasDeSecciones,
       ],
     },
   ],

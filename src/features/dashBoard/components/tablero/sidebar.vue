@@ -1,161 +1,191 @@
 <script setup>
-import {ref, computed, onMounted, onUnmounted, h, resolveComponent} from "vue";
-import {useRouter, useRoute} from "vue-router";
+import {ref, computed, onMounted, onBeforeUnmount} from "vue";
 import {Icon} from "@iconify/vue";
 
+import SidebarNav from "./sidebarNav.vue";
+import {SIDEBAR_BREAKPOINT} from "../../logic/dashBoardConstants.js";
+
 import logo from "../../../../assets/img/MonyMontySinFondo3.png";
+import isotipo from "../../../../assets/img/MonyMontyIsotipo.png";
 
-const router = useRouter();
-const route = useRoute();
-const visible = ref(false);
-const isDesktop = ref(false);
+defineExpose({toggle});
 
-const menuItems = [
-  {
-    id: "overview",
-    icon: "ion:grid-outline",
-    title: "Mi Estado Actual",
-    path: "/tablero",
-  },
-  {
-    id: "expenses",
-    icon: "ion:card-outline",
-    title: "Mis Gastos",
-    path: "/gastos",
-  },
-  {
-    id: "income",
-    icon: "ion:trending-up-outline",
-    title: "Mis Ingresos",
-    path: "/ingresos",
-  },
-  {
-    id: "budget",
-    icon: "ion:wallet-outline",
-    title: "Mi Presupuesto",
-    path: "/presupuesto",
-  },
-  {
-    id: "debts",
-    icon: "ion:cash-outline",
-    title: "Mis Deudas",
-    path: "/deudas",
-  },
-];
+const mediaQuery = window.matchMedia(SIDEBAR_BREAKPOINT);
+const isDesktop = ref(mediaQuery.matches);
+// collapsed controla el ancho; compact controla el contenido (textos y logo)
+const collapsed = ref(false);
+const compact = ref(false);
+const drawerVisible = ref(false);
 
-// Ruta activa
-const activeItem = computed(() => menuItems.find((item) => route.path.startsWith(item.path)));
+const toggleLabel = computed(() => (collapsed.value ? "Expandir menú" : "Colapsar menú"));
+const toggleIcon = computed(() => (collapsed.value ? "ion:chevron-forward-outline" : "ion:chevron-back-outline"));
 
-// Redirecciones
-const goTo = (path) => {
-  router.push(path);
+// En escritorio colapsa/expande; en móvil abre/cierra el drawer
+function toggle() {
+  if (!isDesktop.value) {
+    drawerVisible.value = !drawerVisible.value;
+    return;
+  }
+  collapsed.value = !collapsed.value;
+  // Al colapsar, el contenido se oculta de inmediato; al expandir espera a que termine el ancho
+  if (collapsed.value) {
+    compact.value = true;
+  }
+}
+
+const onSideTransitionEnd = (event) => {
+  if (event.target !== event.currentTarget || event.propertyName !== "width") return;
+  compact.value = collapsed.value;
 };
 
-// Control de responsive
-const checkScreenSize = () => {
-  isDesktop.value = window.matchMedia("(min-width: 1024px)").matches;
+const closeDrawer = () => {
+  drawerVisible.value = false;
+};
+
+const syncScreenSize = () => {
+  isDesktop.value = mediaQuery.matches;
 };
 
 onMounted(() => {
-  checkScreenSize();
-  window.addEventListener("resize", checkScreenSize);
+  mediaQuery.addEventListener("change", syncScreenSize);
 });
 
-onUnmounted(() => {
-  window.removeEventListener("resize", checkScreenSize);
+onBeforeUnmount(() => {
+  mediaQuery.removeEventListener("change", syncScreenSize);
 });
-
-defineExpose({visible});
-
-const Titulo = () => {
-  return h("div", {class: "flex items-center justify-between w-full py-3 px-4"}, [
-    h("span", {class: "inline-flex items-center"}, [
-      h("img", {
-        src: logo,
-        alt: "Icono de la aplicación",
-        class: "max-w-[9rem]", // Replaced scoped class with Tailwind
-      }),
-    ]),
-  ]);
-};
-
-const Menu = () => {
-  const Button = resolveComponent("Button");
-  return h("nav", {class: "flex-1"}, [
-    h(
-      "ul",
-      {class: "list-none p-0 m-0"},
-      menuItems.map((item) =>
-        h("li", {key: item.id, class: "py-2"}, [
-          h(
-            Button,
-            {
-              label: item.title,
-              onClick: () => goTo(item.path),
-              text: true,
-              severity: activeItem.value?.id === item.id ? "primary" : "secondary",
-              class: "w-full !justify-start whitespace-nowrap",
-            },
-            {
-              icon: () => h(Icon, {icon: item.icon, class: "w-5 h-5 min-w-5 mr-3"}),
-            }
-          ),
-        ])
-      )
-    ),
-  ]);
-};
 </script>
 
 <template>
-  <!-- Desktop Sidebar -->
-  <Transition name="layout-sidebar">
-    <div v-if="isDesktop && visible" class="sticky top-0 h-screen overflow-y-auto flex flex-col justify-between px-4 py-3">
-      <div class="flex flex-col h-full w-full overflow-hidden">
-        <!-- Logo -->
-        <Titulo />
-
-        <!-- Navigation Menu -->
-        <div class="flex-1 py-4 px-2">
-          <Menu />
-        </div>
-      </div>
+  <!-- Desktop Sidebar: .tema aporta los tokens del sistema de diseño (tema.css) -->
+  <aside
+    v-if="isDesktop"
+    class="tema mm-side"
+    data-theme="light"
+    :class="{'is-collapsed': collapsed, 'is-compact': compact}"
+    @transitionend="onSideTransitionEnd"
+  >
+    <div class="mm-side-head">
+      <img v-if="compact" class="mm-logo-mark" :src="isotipo" alt="MonyMonty" />
+      <img v-else class="mm-logo" :src="logo" alt="MonyMonty" />
+      <button type="button" class="mm-side-toggle" :aria-label="toggleLabel" :aria-expanded="!collapsed" @click="toggle">
+        <Icon :icon="toggleIcon" :width="16" :height="16" />
+      </button>
+      <!-- Tooltip del sistema de diseño (.tooltip en tema.css); hermano del botón para que no herede su scale -->
+      <span class="tooltip mm-side-tip" aria-hidden="true">{{ toggleLabel }}</span>
     </div>
-  </Transition>
+
+    <SidebarNav :collapsed="compact" />
+  </aside>
 
   <!-- Mobile Drawer -->
-  <Drawer v-if="!isDesktop" v-model:visible="visible" class="flex flex-col justify-between px-4 py-3">
-    <!-- Header -->
+  <Drawer v-else v-model:visible="drawerVisible" class="tema" data-theme="light">
     <template #header>
-      <Titulo />
+      <img class="mm-logo" :src="logo" alt="MonyMonty" />
     </template>
 
-    <!-- Navigation Menu -->
-    <div class="flex-1 pt-4">
-      <Menu />
-    </div>
+    <SidebarNav @navigate="closeDrawer" />
   </Drawer>
 </template>
 
 <style scoped>
-/* Sidebar Transition */
-.layout-sidebar-enter-active,
-.layout-sidebar-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+.mm-side {
+  position: sticky;
+  top: 0;
+  /* Por encima del header (z-30) para que el botón de colapsar no quede tapado */
+  z-index: 40;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 252px;
+  height: 100vh;
+  padding: 20px 16px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  transition:
+    width var(--dur-slow) var(--ease-in-out),
+    padding var(--dur-slow) var(--ease-in-out);
 }
 
-.layout-sidebar-enter-from,
-.layout-sidebar-leave-to {
-  width: 0 !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-  opacity: 0;
-  border-right: none !important;
+.mm-side.is-collapsed {
+  width: 84px;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
-.layout-sidebar-enter-to,
-.layout-sidebar-leave-from {
-  width: 13rem; /* w-64 */
-  opacity: 1;
+.mm-side-head {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
+
+.mm-side.is-compact .mm-side-head {
+  justify-content: center;
+}
+
+.mm-logo {
+  width: auto;
+  height: 40px;
+  object-fit: contain;
+  object-position: left;
+  margin: 2px 8px 8px;
+  animation: fade var(--dur-base) var(--ease-out) both;
+}
+
+.mm-logo-mark {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  margin: 2px auto 8px;
+  animation: fade var(--dur-base) var(--ease-out) both;
+}
+
+.mm-side-toggle {
+  /* Anclado al borde del aside: centrado sobre la línea divisoria y alineado con el logo */
+  position: absolute;
+  top: 29px;
+  right: -15px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-muted);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast),
+    transform var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base);
+}
+
+.mm-side-toggle:hover {
+  background: var(--brand-tint);
+  color: var(--brand-ink);
+  transform: scale(1.1);
+  box-shadow: var(--shadow-md);
+}
+
+.mm-side-toggle:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+/* Alineado verticalmente con el botón (top 29px, alto 30px) y a su derecha */
+.mm-side-tip {
+  display: none;
+  top: 29px;
+  left: calc(100% + 25px);
+  line-height: 18px;
+  pointer-events: none;
+}
+
+.mm-side-toggle:hover + .mm-side-tip,
+.mm-side-toggle:focus-visible + .mm-side-tip {
+  display: block;
 }
 </style>
