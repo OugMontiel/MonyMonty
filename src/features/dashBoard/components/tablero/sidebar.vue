@@ -56,28 +56,29 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Desktop Sidebar -->
-  <aside v-if="isDesktop" class="mm-side" :class="{'is-collapsed': collapsed, 'is-compact': compact}" @transitionend="onSideTransitionEnd">
+  <!-- Desktop Sidebar: .tema aporta los tokens del sistema de diseño (tema.css) -->
+  <aside
+    v-if="isDesktop"
+    class="tema mm-side"
+    data-theme="light"
+    :class="{'is-collapsed': collapsed, 'is-compact': compact}"
+    @transitionend="onSideTransitionEnd"
+  >
     <div class="mm-side-head">
       <img v-if="compact" class="mm-logo-mark" :src="isotipo" alt="MonyMonty" />
       <img v-else class="mm-logo" :src="logo" alt="MonyMonty" />
-      <button
-        type="button"
-        class="mm-side-toggle"
-        :aria-label="toggleLabel"
-        :aria-expanded="!collapsed"
-        :title="toggleLabel"
-        @click="toggle"
-      >
+      <button type="button" class="mm-side-toggle" :aria-label="toggleLabel" :aria-expanded="!collapsed" @click="toggle">
         <Icon :icon="toggleIcon" :width="16" :height="16" />
       </button>
+      <!-- Tooltip del sistema de diseño (.tooltip en tema.css); hermano del botón para que no herede su scale -->
+      <span class="tooltip mm-side-tip" aria-hidden="true">{{ toggleLabel }}</span>
     </div>
 
     <SidebarNav :collapsed="compact" />
   </aside>
 
   <!-- Mobile Drawer -->
-  <Drawer v-else v-model:visible="drawerVisible">
+  <Drawer v-else v-model:visible="drawerVisible" class="tema" data-theme="light">
     <template #header>
       <img class="mm-logo" :src="logo" alt="MonyMonty" />
     </template>
@@ -128,7 +129,7 @@ onBeforeUnmount(() => {
   object-fit: contain;
   object-position: left;
   margin: 2px 8px 8px;
-  animation: mm-fade-in var(--dur-base) var(--ease-out) both;
+  animation: fade var(--dur-base) var(--ease-out) both;
 }
 
 .mm-logo-mark {
@@ -136,7 +137,7 @@ onBeforeUnmount(() => {
   height: 34px;
   object-fit: contain;
   margin: 2px auto 8px;
-  animation: mm-fade-in var(--dur-base) var(--ease-out) both;
+  animation: fade var(--dur-base) var(--ease-out) both;
 }
 
 .mm-side-toggle {
@@ -174,12 +175,17 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-@keyframes mm-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* Alineado verticalmente con el botón (top 29px, alto 30px) y a su derecha */
+.mm-side-tip {
+  display: none;
+  top: 29px;
+  left: calc(100% + 25px);
+  line-height: 18px;
+  pointer-events: none;
+}
+
+.mm-side-toggle:hover + .mm-side-tip,
+.mm-side-toggle:focus-visible + .mm-side-tip {
+  display: block;
 }
 </style>
