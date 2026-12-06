@@ -8,7 +8,8 @@ import {DateTime} from "luxon";
 
 import logo from "../../../assets/img/MonyMontySinFondo3.png";
 import PasosRegistro from "./PasosRegistro.vue";
-import {PLANES_REGISTRO, PERIODOS, TRIAL_DIAS} from "../logic/registroConstants.js";
+import {PLANES_REGISTRO, PERIODOS, TRIAL_DIAS, PASO_PLAN_COPY} from "../logic/registroConstants.js";
+import {obtenerTarifa} from "../logic/registro.js";
 
 const plan = defineModel("plan", {type: String, required: true});
 defineProps({
@@ -17,32 +18,23 @@ defineProps({
 defineEmits(["atras", "crear"]);
 
 const periodo = ref(PERIODOS[0].id);
+// Fecha en la que termina la prueba gratis de los planes de pago
+const finDePrueba = DateTime.now().plus({days: TRIAL_DIAS}).setLocale("es-CO").toLocaleString({day: "numeric", month: "long"});
+
 const indicePeriodo = computed(() => PERIODOS.findIndex((p) => p.id === periodo.value));
 const esAnual = computed(() => periodo.value === "anual");
 
 const tarjetas = computed(() =>
   PLANES_REGISTRO.map((p) => ({
     ...p,
-    precio: p.gratis ? "$ 0" : esAnual.value ? p.anual : p.mensual,
-    cadencia: p.gratis ? "para siempre" : esAnual.value ? "/ año" : "/ mes",
-    nota: p.gratis ? "" : esAnual.value ? `Equivale a ${p.equivalenteMensual} al mes` : `O ${p.anual} al año`,
+    ...obtenerTarifa(p, esAnual.value),
     activo: p.id === plan.value,
   }))
 );
 
 const elegido = computed(() => PLANES_REGISTRO.find((p) => p.id === plan.value));
-
-// Fecha en la que termina la prueba gratis de los planes de pago
-const finDePrueba = DateTime.now().plus({days: TRIAL_DIAS}).setLocale("es-CO").toLocaleString({day: "numeric", month: "long"});
-
-const textoBoton = computed(() =>
-  elegido.value.gratis ? "Crear mi cuenta gratis" : `Probar ${elegido.value.nombre} ${TRIAL_DIAS} días gratis`
-);
-const textoInfo = computed(() =>
-  elegido.value.gratis
-    ? "Puedes pasar a Basic cuando quieras desde Configuración."
-    : `No te cobramos hoy. El ${finDePrueba} te recordamos que termina la prueba; si no pagas, tu cuenta sigue en Free con todos tus datos.`
-);
+const textoBoton = computed(() => (elegido.value.gratis ? PASO_PLAN_COPY.botonGratis : PASO_PLAN_COPY.botonPrueba(elegido.value.nombre)));
+const textoInfo = computed(() => (elegido.value.gratis ? PASO_PLAN_COPY.infoGratis : PASO_PLAN_COPY.infoPrueba(finDePrueba)));
 </script>
 
 <template>
@@ -58,8 +50,8 @@ const textoInfo = computed(() =>
       <div class="col gap-2 rise" style="text-align: center; align-items: center; max-width: 660px">
         <h1 class="t-h1" style="font-size: 34px; line-height: 40px">Elige cómo quieres empezar</h1>
         <p class="muted">
-          Empezar en Gratis no cuesta nada. Si eliges Basico, lo pruebas <b style="color: var(--ink)">{{ TRIAL_DIAS }} días gratis</b> y
-          decides antes de pagar.
+          Empezar en Gratis no cuesta nada. Si eliges Básico o Premium, lo pruebas
+          <b style="color: var(--ink)">{{ TRIAL_DIAS }} días gratis</b> y decides antes de pagar.
         </p>
         <div
           class="segmentado"
@@ -93,7 +85,7 @@ const textoInfo = computed(() =>
           :style="{'--i': k + 1}"
           @click="plan = p.id"
         >
-          <span v-if="p.insignia" class="badge info insignia">{{ p.insignia }}</span>
+          <span v-if="p.insignia" class="badge insignia" :class="p.insigniaTono">{{ p.insignia }}</span>
           <span class="row between">
             <span class="ico sm" :class="p.tono"><Icon :icon="p.icono" :width="18" :height="18" /></span>
             <span class="radio" :class="{'is-on': p.activo}"></span>
@@ -142,14 +134,15 @@ const textoInfo = computed(() =>
   gap: 26px;
 }
 
+/* Ancho para tres tarjetas de plan lado a lado */
 .paso-plan-ancho {
   width: 100%;
-  max-width: 820px;
+  max-width: 1000px;
 }
 
 .planes {
   width: 100%;
-  max-width: 820px;
+  max-width: 1000px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 18px;

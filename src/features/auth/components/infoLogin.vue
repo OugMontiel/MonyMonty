@@ -16,6 +16,9 @@ let timer = null;
 
 const dots = computed(() => TITULOS.map((label, k) => ({label, activo: k === actual.value})));
 
+// El registro por pasos cambia `start` sin remontar el panel: se salta a la tarjeta nueva
+watch(() => props.start, ir);
+
 function programar() {
   clearInterval(timer);
   timer = setInterval(() => {
@@ -28,9 +31,6 @@ function ir(n) {
   // Tras una acción manual se reinicia el reloj para no saltar de tarjeta enseguida
   programar();
 }
-
-// El registro por pasos cambia `start` sin remontar el panel: se salta a la tarjeta nueva
-watch(() => props.start, ir);
 
 onMounted(programar);
 onBeforeUnmount(() => clearInterval(timer));

@@ -4,6 +4,7 @@
  */
 import {computed} from "vue";
 import {PASOS_REGISTRO} from "../logic/registroConstants.js";
+import {estadoPaso} from "../logic/registro.js";
 
 const props = defineProps({
   paso: {type: Number, required: true},
@@ -11,7 +12,7 @@ const props = defineProps({
 
 const total = PASOS_REGISTRO.length;
 const siguiente = computed(() => (props.paso < total ? `Siguiente: ${PASOS_REGISTRO[props.paso].toLowerCase()}` : "Último paso"));
-const barras = computed(() => PASOS_REGISTRO.map((_, k) => (k + 1 < props.paso ? "done" : k + 1 === props.paso ? "on" : "")));
+const barras = computed(() => PASOS_REGISTRO.map((_, k) => estadoPaso(k + 1, props.paso)));
 </script>
 
 <template>

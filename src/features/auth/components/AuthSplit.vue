@@ -11,6 +11,8 @@ defineProps({
   infoStart: {type: Number, default: 0},
   // Ancho máximo del contenido del formulario
   ancho: {type: Number, default: 400},
+  // Muestra Términos y Privacidad en el pie (el registro los ofrece junto a la casilla)
+  enlacesLegales: {type: Boolean, default: true},
 });
 </script>
 
@@ -24,7 +26,7 @@ defineProps({
           <div class="col gap-6">
             <slot />
           </div>
-          <FooterAuth />
+          <FooterAuth :con-enlaces-legales="enlacesLegales" />
         </div>
       </div>
       <InfoLogin :start="infoStart" />
