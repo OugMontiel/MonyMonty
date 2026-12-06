@@ -41,7 +41,7 @@ export const fechaNacimientoSchema = z
     message: `Debes ser mayor de ${EDAD_MINIMA} años`,
   });
 
-export const generoSchema = z.enum(GENEROS, {message: "Selecciona una opción"});
+export const generoSchema = z.enum(GENEROS, {message: "Selecciona tu género"});
 
 /** Requisitos de la clave nueva: alimentan el esquema y la lista de pasos que ve la persona. */
 export const REQUISITOS_CLAVE = [
@@ -87,7 +87,7 @@ export const confirmarClaveSchema = (clave) =>
     .refine((valor) => valor === clave, {message: "Las contraseñas no coinciden"});
 
 export const aceptaLegalSchema = z.boolean().refine((valor) => valor === true, {
-  message: "Debes aceptar los términos y la política de privacidad para continuar",
+  message: "Lee y acepta los Términos y la Política de privacidad para continuar",
 });
 
 /** Valida un solo valor contra un schema (para validar mientras se escribe). */

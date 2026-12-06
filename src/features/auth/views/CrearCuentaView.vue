@@ -29,12 +29,14 @@ import {
   fechaMaximaNacimiento,
   REQUISITOS_CLAVE,
 } from "../logic/validaciones.js";
-import {CAMPOS_PASO, GENEROS, NIVELES_CLAVE, PASOS_REGISTRO} from "../logic/registroConstants.js";
+import {CAMPOS_PASO, GENEROS, NIVELES_CLAVE, PASOS_REGISTRO, REGISTRO_COPY, REGISTRO_TOAST_LIFE} from "../logic/registroConstants.js";
+import {enfocarCampo} from "../logic/registro.js";
 import logo from "../../../assets/img/MonyMontySinFondo3.png";
 import AuthSplit from "../components/AuthSplit.vue";
 import PasosRegistro from "../components/PasosRegistro.vue";
 import PasoPlan from "../components/PasoPlan.vue";
 import MensajeError from "../components/MensajeError.vue";
+import ResumenLegal from "../components/modales/ResumenLegal.vue";
 import TerminosCondicionesDrawer from "../components/modales/terminosCondiciones.vue";
 import PoliticaPrivacidadDrawer from "../components/modales/politicaPrivacidad.vue";
 
@@ -42,7 +44,6 @@ const toast = useToast();
 const router = useRouter();
 const {CrearUsuario} = useAuth();
 const loadingStore = useLoadingStore();
-const loading = computed(() => loadingStore.auth);
 
 const paso = ref(1);
 const form = reactive({
@@ -53,19 +54,22 @@ const form = reactive({
   email: "",
   clave: "",
   confirmar: "",
-  acepta: false,
+  aceptaLegal: false,
   plan: "free",
 });
 
 const verClave = ref(false);
 const verConfirmar = ref(false);
-const showCondiciones = ref(false);
-const showPrivacidad = ref(false);
+// Modal legal abierto: "resumen", "terminos", "privacidad" o "" (ninguno). Solo se muestra uno a la vez
+const modalLegal = ref("");
 
 // Un error se muestra al salir del campo o al intentar avanzar, no mientras se escribe por primera vez
 const tocado = reactive({});
 const intentado = ref(false);
-const fechaMaxima = fechaMaximaNacimiento();
+// Cada intento fallido de avanzar vuelve a sacudir los errores visibles para que se note el bloqueo
+const intentosFallidos = ref(0);
+// El DatePicker exige un Date nativo: se convierte desde Luxon solo en este punto de salida
+const fechaMaxima = DateTime.fromISO(fechaMaximaNacimiento()).toJSDate();
 
 const reglas = {
   nombre: nombreSchema,
@@ -74,18 +78,23 @@ const reglas = {
   genero: generoSchema,
   email: emailSchema,
   clave: claveNuevaSchema,
-  acepta: aceptaLegalSchema,
+  aceptaLegal: aceptaLegalSchema,
 };
 
-function mensaje(campo) {
-  if (campo === "confirmar") return mensajeDe(confirmarClaveSchema(form.clave), form.confirmar);
-  return mensajeDe(reglas[campo], form[campo]);
-}
+const loading = computed(() => loadingStore.auth);
 
-const error = (campo) => (tocado[campo] || intentado.value ? mensaje(campo) : "");
-const marcar = (campo) => {
-  tocado[campo] = true;
-};
+// Cerrar el resumen no deja ningún modal; cerrar un documento completo vuelve al resumen
+const resumenLegalVisible = visibilidadModal("resumen", "");
+const terminosVisible = visibilidadModal("terminos", "resumen");
+const privacidadVisible = visibilidadModal("privacidad", "resumen");
+
+// El formulario guarda la fecha como ISO (YYYY-MM-DD) para validarla; el DatePicker lee y escribe Date
+const fechaNacimientoPicker = computed({
+  get: () => (form.fechaNacimiento ? DateTime.fromISO(form.fechaNacimiento).toJSDate() : null),
+  set: (fecha) => {
+    form.fechaNacimiento = fecha ? DateTime.fromJSDate(fecha).toISODate() : "";
+  },
+});
 
 const nombrePila = computed(() => form.nombre.trim().split(/\s+/)[0]);
 const tituloAcceso = computed(() => (nombrePila.value ? `Crea tu acceso, ${nombrePila.value}` : "Crea tu acceso"));
@@ -99,19 +108,73 @@ const cumplidos = computed(() => requisitos.value.filter((r) => r.ok).length);
 const nivelClave = computed(() => NIVELES_CLAVE[cumplidos.value]);
 const pistaClave = computed(() => requisitos.value.find((r) => !r.ok)?.pista ?? "Lista para proteger tu cuenta");
 
+function mensaje(campo) {
+  if (campo === "confirmar") return mensajeDe(confirmarClaveSchema(form.clave), form.confirmar);
+  return mensajeDe(reglas[campo], form[campo]);
+}
+
+function error(campo) {
+  return tocado[campo] || intentado.value ? mensaje(campo) : "";
+}
+
+function marcar(campo) {
+  tocado[campo] = true;
+}
+
+function reiniciarIntentos() {
+  intentado.value = false;
+  intentosFallidos.value = 0;
+}
+
 function continuar() {
   intentado.value = true;
-  if (CAMPOS_PASO[paso.value].some((campo) => mensaje(campo))) return;
+  // Se lleva a la persona al primer campo con error, en el orden del formulario
+  const primerError = CAMPOS_PASO[paso.value].find((campo) => mensaje(campo));
+  if (primerError) {
+    intentosFallidos.value += 1;
+    enfocarCampo(primerError);
+    return;
+  }
 
-  intentado.value = false;
+  reiniciarIntentos();
   paso.value += 1;
   window.scrollTo({top: 0});
 }
 
 function volver() {
-  intentado.value = false;
+  reiniciarIntentos();
   paso.value -= 1;
   window.scrollTo({top: 0});
+}
+
+/** v-model de un modal legal: visible si es el modal abierto; al cerrarse pasa a `alCerrar`. */
+function visibilidadModal(nombre, alCerrar) {
+  return computed({
+    get: () => modalLegal.value === nombre,
+    set: (abierto) => {
+      if (!abierto && modalLegal.value === nombre) modalLegal.value = alCerrar;
+    },
+  });
+}
+
+// Sin marcar abre el resumen legal; marcada se desmarca directamente
+function alPulsarAceptacion() {
+  if (!form.aceptaLegal) {
+    modalLegal.value = "resumen";
+    return;
+  }
+  form.aceptaLegal = false;
+  marcar("aceptaLegal");
+}
+
+function aceptarLegal() {
+  form.aceptaLegal = true;
+}
+
+// Rechazar deja la casilla sin marcar y muestra por qué no se puede avanzar
+function rechazarLegal() {
+  form.aceptaLegal = false;
+  marcar("aceptaLegal");
 }
 
 async function crearCuenta() {
@@ -124,17 +187,33 @@ async function crearCuenta() {
       email: form.email.trim(),
       password: form.clave,
       planId: form.plan,
-      acceptLegal: form.acepta,
+      acceptLegal: form.aceptaLegal,
     });
 
-    if (result?.success) {
-      toast.add({severity: "success", summary: "Éxito", detail: result.message || "Se ha creado el Usuario.", life: 4500});
-      void router.push("/");
-    } else {
-      toast.add({severity: "error", summary: "Error", detail: result?.error || "Error en Crear Cuenta", life: 4500});
+    if (!result?.success) {
+      toast.add({
+        severity: "error",
+        summary: REGISTRO_COPY.ERROR_SUMMARY,
+        detail: result?.error || REGISTRO_COPY.ERROR_DETAIL,
+        life: REGISTRO_TOAST_LIFE.RESULTADO,
+      });
+      return;
     }
+
+    toast.add({
+      severity: "success",
+      summary: REGISTRO_COPY.EXITO_SUMMARY,
+      detail: result.message || REGISTRO_COPY.EXITO_DETAIL,
+      life: REGISTRO_TOAST_LIFE.RESULTADO,
+    });
+    await router.push("/");
   } catch {
-    toast.add({severity: "error", summary: "Error de conexión", detail: "Inténtalo de nuevo.", life: 4000});
+    toast.add({
+      severity: "error",
+      summary: REGISTRO_COPY.CONEXION_SUMMARY,
+      detail: REGISTRO_COPY.CONEXION_DETAIL,
+      life: REGISTRO_TOAST_LIFE.CONEXION,
+    });
   }
 }
 </script>
@@ -142,7 +221,7 @@ async function crearCuenta() {
 <template>
   <PasoPlan v-if="paso === PASOS_REGISTRO.length" v-model:plan="form.plan" :cargando="loading" @atras="volver" @crear="crearCuenta" />
 
-  <AuthSplit v-else :info-start="paso + 1" :ancho="440">
+  <AuthSplit v-else :info-start="paso + 1" :ancho="440" :enlaces-legales="false">
     <template #cabecera>
       <div class="row between">
         <img :src="logo" alt="MonyMonty" style="height: 40px; width: auto" />
@@ -161,7 +240,7 @@ async function crearCuenta() {
 
       <form class="col gap-6" novalidate @submit.prevent="continuar">
         <div class="grid g2" style="gap: 16px">
-          <div class="field">
+          <div class="field" data-campo="nombre">
             <label for="registro-nombre">Nombre</label>
             <div class="input" :class="{'is-error': error('nombre')}">
               <input
@@ -174,10 +253,10 @@ async function crearCuenta() {
                 @blur="marcar('nombre')"
               />
             </div>
-            <MensajeError :texto="error('nombre')" />
+            <MensajeError :texto="error('nombre')" :resalto="intentosFallidos" />
           </div>
 
-          <div class="field">
+          <div class="field" data-campo="apellido">
             <label for="registro-apellido">Apellido</label>
             <div class="input" :class="{'is-error': error('apellido')}">
               <input
@@ -190,29 +269,31 @@ async function crearCuenta() {
                 @blur="marcar('apellido')"
               />
             </div>
-            <MensajeError :texto="error('apellido')" />
+            <MensajeError :texto="error('apellido')" :resalto="intentosFallidos" />
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" data-campo="fechaNacimiento">
           <label for="registro-fecha">Fecha de nacimiento</label>
           <div class="input" :class="{'is-error': error('fechaNacimiento')}">
             <Icon icon="ion:calendar-outline" :width="18" :height="18" />
-            <input
-              id="registro-fecha"
-              v-model="form.fechaNacimiento"
-              type="date"
-              autocomplete="bday"
-              :max="fechaMaxima"
-              :aria-invalid="Boolean(error('fechaNacimiento'))"
-              @blur="marcar('fechaNacimiento')"
+            <!-- @hide en vez de @blur: al abrir el calendario el input pierde el foco antes de elegir -->
+            <DatePicker
+              v-model="fechaNacimientoPicker"
+              input-id="registro-fecha"
+              class="fecha-picker"
+              date-format="dd/mm/yy"
+              placeholder="dd/mm/aaaa"
+              :max-date="fechaMaxima"
+              :invalid="Boolean(error('fechaNacimiento'))"
+              @hide="marcar('fechaNacimiento')"
             />
           </div>
-          <MensajeError :texto="error('fechaNacimiento')" />
+          <MensajeError :texto="error('fechaNacimiento')" :resalto="intentosFallidos" />
           <span v-if="!error('fechaNacimiento')" class="help">Debes ser mayor de edad para usar MonyMonty.</span>
         </div>
 
-        <div class="field" role="radiogroup" aria-labelledby="registro-genero">
+        <div class="field" role="radiogroup" aria-labelledby="registro-genero" data-campo="genero">
           <span id="registro-genero" class="flabel">Género</span>
           <div class="row" style="flex-wrap: wrap; gap: 8px">
             <label v-for="g in GENEROS" :key="g" class="chip" :class="{'is-on': form.genero === g}">
@@ -227,7 +308,7 @@ async function crearCuenta() {
               {{ g }}
             </label>
           </div>
-          <MensajeError :texto="error('genero')" />
+          <MensajeError :texto="error('genero')" :resalto="intentosFallidos" />
         </div>
 
         <div class="row gap-3">
@@ -247,7 +328,7 @@ async function crearCuenta() {
       </div>
 
       <form class="col" style="gap: 20px" novalidate @submit.prevent="continuar">
-        <div class="field">
+        <div class="field" data-campo="email">
           <label for="registro-email">Correo electrónico</label>
           <div class="input" :class="{'is-error': error('email')}">
             <Icon icon="ion:mail-outline" :width="18" :height="18" />
@@ -262,10 +343,10 @@ async function crearCuenta() {
             />
             <span v-if="emailValido" class="income"><Icon icon="ion:checkmark-circle-outline" :width="18" :height="18" /></span>
           </div>
-          <MensajeError :texto="error('email')" />
+          <MensajeError :texto="error('email')" :resalto="intentosFallidos" />
         </div>
 
-        <div class="field">
+        <div class="field" data-campo="clave">
           <label for="registro-clave">Contraseña</label>
           <div class="input" :class="{'is-error': error('clave')}">
             <Icon icon="ion:lock-closed-outline" :width="18" :height="18" />
@@ -288,7 +369,7 @@ async function crearCuenta() {
               <Icon :icon="verClave ? 'ion:eye-off-outline' : 'ion:eye-outline'" :width="18" :height="18" />
             </button>
           </div>
-          <MensajeError :texto="error('clave')" />
+          <MensajeError :texto="error('clave')" :resalto="intentosFallidos" />
 
           <div v-if="form.clave" class="col gap-1" style="margin-top: 4px">
             <div class="strength" aria-hidden="true">
@@ -306,7 +387,7 @@ async function crearCuenta() {
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" data-campo="confirmar">
           <label for="registro-confirmar">Confirma la contraseña</label>
           <div class="input" :class="{'is-error': error('confirmar')}">
             <Icon icon="ion:lock-closed-outline" :width="18" :height="18" />
@@ -331,26 +412,29 @@ async function crearCuenta() {
               <Icon :icon="verConfirmar ? 'ion:eye-off-outline' : 'ion:eye-outline'" :width="18" :height="18" />
             </button>
           </div>
-          <MensajeError :texto="error('confirmar')" />
+          <MensajeError :texto="error('confirmar')" :resalto="intentosFallidos" />
           <span v-if="clavesCoinciden" class="row gap-1 t-xs income">
             <Icon icon="ion:checkmark-outline" :width="12" :height="12" />Las contraseñas coinciden
           </span>
         </div>
 
-        <div class="col gap-1">
-          <label class="row t-sm acepta">
-            <input v-model="form.acepta" type="checkbox" class="oculto" @blur="marcar('acepta')" />
-            <span class="check" :class="{'is-on': form.acepta}">
-              <Icon v-if="form.acepta" icon="ion:checkmark-outline" :width="14" :height="14" />
+        <div class="col gap-1" data-campo="aceptaLegal">
+          <button
+            type="button"
+            role="checkbox"
+            class="row t-sm acepta"
+            :aria-checked="form.aceptaLegal"
+            :aria-invalid="Boolean(error('aceptaLegal'))"
+            @click="alPulsarAceptacion"
+          >
+            <span class="check" :class="{'is-on': form.aceptaLegal}">
+              <Icon v-if="form.aceptaLegal" icon="ion:checkmark-outline" :width="14" :height="14" />
             </span>
             <span>
-              Acepto los
-              <button type="button" class="enlace" @click="showCondiciones = true">Términos y condiciones</button>
-              y la
-              <button type="button" class="enlace" @click="showPrivacidad = true">Política de privacidad</button>.
+              Acepto los <span class="enlace">Términos y condiciones</span> y la <span class="enlace">Política de privacidad</span>.
             </span>
-          </label>
-          <MensajeError :texto="error('acepta')" />
+          </button>
+          <MensajeError :texto="error('aceptaLegal')" :resalto="intentosFallidos" />
         </div>
 
         <div class="row gap-3">
@@ -363,40 +447,63 @@ async function crearCuenta() {
         </div>
       </form>
 
-      <TerminosCondicionesDrawer v-model:visible="showCondiciones" />
-      <PoliticaPrivacidadDrawer v-model:visible="showPrivacidad" />
+      <ResumenLegal
+        v-model="resumenLegalVisible"
+        @aceptar="aceptarLegal"
+        @rechazar="rechazarLegal"
+        @ver-terminos="modalLegal = 'terminos'"
+        @ver-privacidad="modalLegal = 'privacidad'"
+      />
+      <TerminosCondicionesDrawer v-model="terminosVisible" />
+      <PoliticaPrivacidadDrawer v-model="privacidadVisible" />
     </template>
   </AuthSplit>
 </template>
 
 <style scoped>
-/* Casilla real oculta a la vista pero accesible por teclado; la caja .check es solo visual */
-.oculto {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
+/* El DatePicker vive dentro de .input: su campo hereda el aspecto del sistema de diseño */
+.fecha-picker {
+  flex: 1;
+  min-width: 0;
 }
 
+.fecha-picker :deep(.p-datepicker-input),
+.fecha-picker :deep(.p-datepicker-input:enabled:hover),
+.fecha-picker :deep(.p-datepicker-input:enabled:focus) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+}
+
+/* Casilla legal: un botón con role="checkbox"; la caja .check es solo visual */
 .acepta {
   align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
 
 .acepta .check {
+  flex: none;
   margin-top: 1px;
 }
 
-.oculto:focus-visible + .check {
+.acepta:focus-visible {
+  outline: none;
+}
+
+.acepta:focus-visible .check {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;
 }
 
 .enlace {
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--brand-ink);
   font-weight: 700;
   text-decoration: underline;
