@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onMounted, ref} from "vue";
 import {useRoute} from "vue-router";
+import {DateTime} from "luxon";
 
 import TerminosCondicionesDrawer from "./modales/terminosCondiciones.vue";
 import PoliticaPrivacidadDrawer from "./modales/politicaPrivacidad.vue";
@@ -12,7 +13,7 @@ const route = useRoute();
 const showCondiciones = ref(false);
 const showPrivacidad = ref(false);
 
-const currentYear = computed(() => new Date().getFullYear());
+const currentYear = computed(() => DateTime.now().year);
 
 // Enlaces externos (landing) llegan con ?legal=terminos | ?legal=privacidad.
 // Se abren tras montar para que el watch de cada modal bloquee el scroll y tome el foco.
