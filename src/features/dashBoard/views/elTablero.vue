@@ -8,9 +8,7 @@ import FloatingMenu from "../../movimientos/components/FloatingMenu.vue";
 const sidebarRef = ref(null);
 
 const toggleSidebar = () => {
-  if (sidebarRef.value) {
-    sidebarRef.value.visible = !sidebarRef.value.visible;
-  }
+  sidebarRef.value?.toggle();
 };
 </script>
 
