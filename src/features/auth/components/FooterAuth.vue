@@ -1,14 +1,25 @@
 <script setup>
-import {computed, ref} from "vue";
+import {computed, onMounted, ref} from "vue";
+import {useRoute} from "vue-router";
 
 import TerminosCondicionesDrawer from "./modales/terminosCondiciones.vue";
 import PoliticaPrivacidadDrawer from "./modales/politicaPrivacidad.vue";
+import {PARAM_LEGAL} from "../views/Const.js";
 
-const currentYear = computed(() => new Date().getFullYear());
+const route = useRoute();
 
 // Los textos legales completos viven en estos dos paneles; se abren desde el pie
 const showCondiciones = ref(false);
 const showPrivacidad = ref(false);
+
+const currentYear = computed(() => new Date().getFullYear());
+
+// Enlaces externos (landing) llegan con ?legal=terminos | ?legal=privacidad.
+// Se abren tras montar para que el watch de cada modal bloquee el scroll y tome el foco.
+onMounted(() => {
+  showCondiciones.value = route.query.legal === PARAM_LEGAL.terminos;
+  showPrivacidad.value = route.query.legal === PARAM_LEGAL.privacidad;
+});
 </script>
 
 <template>
