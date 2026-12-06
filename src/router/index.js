@@ -15,13 +15,24 @@ import SeccionEnConstruccion from "../features/dashBoard/views/SeccionEnConstruc
 
 import {SIDEBAR_SECTIONS} from "../features/dashBoard/logic/dashBoardConstants.js";
 
-// Secciones del menú lateral que aún no tienen vista propia
-const seccionesEnConstruccion = SIDEBAR_SECTIONS.flatMap((section) => section.items)
-  .filter((item) => item.path !== "/tablero")
+// Lista blanca de secciones del menú lateral que se pueden renderizar: id del ítem → vista.
+// Un ítem que no esté aquí no genera ruta (y el menú lo oculta). Cuando las secciones
+// dependan del plan del cliente, este mapa se cruzará con la lista que entregue el backend.
+const VISTAS_POR_SECCION = {
+  movimientos: SeccionEnConstruccion,
+  reportes: SeccionEnConstruccion,
+  gastos: SeccionEnConstruccion,
+  ingresos: SeccionEnConstruccion,
+  cuentas: SeccionEnConstruccion,
+  categorias: SeccionEnConstruccion,
+};
+
+const rutasDeSecciones = SIDEBAR_SECTIONS.flatMap((section) => section.items)
+  .filter((item) => Object.hasOwn(VISTAS_POR_SECCION, item.id))
   .map((item) => ({
     path: item.path,
     name: item.id,
-    component: SeccionEnConstruccion,
+    component: VISTAS_POR_SECCION[item.id],
     meta: {title: item.title},
   }));
 
@@ -78,10 +89,11 @@ const router = createRouter({
       children: [
         {
           path: "",
-          name: "DashboardView",
+          // Mismo nombre que el id del ítem en SIDEBAR_SECTIONS para que el menú lo reconozca
+          name: "tablero",
           component: Dashboard,
         },
-        ...seccionesEnConstruccion,
+        ...rutasDeSecciones,
       ],
     },
   ],
