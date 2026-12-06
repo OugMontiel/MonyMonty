@@ -1,5 +1,5 @@
 <script setup>
-import {useRoute} from "vue-router";
+import {useRoute, useRouter} from "vue-router";
 import {Icon} from "@iconify/vue";
 
 import {SIDEBAR_SECTIONS} from "../../logic/dashBoardConstants.js";
@@ -14,13 +14,20 @@ defineProps({
 const emit = defineEmits(["navigate"]);
 
 const route = useRoute();
+const router = useRouter();
+
+// Solo se muestran los ítems con ruta registrada (lista blanca del router)
+const seccionesVisibles = SIDEBAR_SECTIONS.map((section) => ({
+  ...section,
+  items: section.items.filter((item) => router.hasRoute(item.id)),
+})).filter((section) => section.items.length > 0);
 
 const isActive = (path) => route.path.startsWith(path);
 </script>
 
 <template>
   <nav class="mm-nav" :class="{'is-collapsed': collapsed}" aria-label="Menú principal">
-    <template v-for="section in SIDEBAR_SECTIONS" :key="section.id">
+    <template v-for="section in seccionesVisibles" :key="section.id">
       <div class="mm-nav-group">{{ section.title }}</div>
       <RouterLink
         v-for="item in section.items"
@@ -29,12 +36,13 @@ const isActive = (path) => route.path.startsWith(path);
         class="mm-nav-item"
         :class="{'is-active': isActive(item.path)}"
         :aria-current="isActive(item.path) ? 'page' : undefined"
-        :title="item.title"
-        :data-tip="item.title"
+        :aria-label="item.title"
         @click="emit('navigate')"
       >
         <Icon :icon="item.icon" :width="20" :height="20" class="mm-nav-icon" />
-        <span>{{ item.title }}</span>
+        <span class="mm-nav-label">{{ item.title }}</span>
+        <!-- Tooltip del sistema de diseño (.tooltip en tema.css), solo con el menú colapsado -->
+        <span v-if="collapsed" class="tooltip mm-nav-tip" aria-hidden="true">{{ item.title }}</span>
       </RouterLink>
     </template>
   </nav>
@@ -75,9 +83,9 @@ const isActive = (path) => route.path.startsWith(path);
     color var(--dur-fast) var(--ease-out);
 }
 
-.mm-nav-item span,
+.mm-nav-label,
 .mm-nav-group {
-  animation: mm-fade-in var(--dur-base) var(--ease-out) both;
+  animation: fade var(--dur-base) var(--ease-out) both;
 }
 
 .mm-nav-item:hover {
@@ -114,7 +122,7 @@ const isActive = (path) => route.path.startsWith(path);
   width: 4px;
   border-radius: 0 4px 4px 0;
   background: var(--brand);
-  animation: mm-grow-y var(--dur-slow) var(--ease-spring) both;
+  animation: grow-y var(--dur-slow) var(--ease-spring) both;
 }
 
 /* Colapsado: solo íconos, separadores y tooltip */
@@ -123,7 +131,7 @@ const isActive = (path) => route.path.startsWith(path);
   padding: 0;
 }
 
-.is-collapsed .mm-nav-item span {
+.is-collapsed .mm-nav-label {
   display: none;
 }
 
@@ -140,50 +148,17 @@ const isActive = (path) => route.path.startsWith(path);
   left: -12px;
 }
 
-.is-collapsed .mm-nav-item:hover::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: calc(100% + 14px);
+/* Centrado verticalmente en el ítem (alto 40px) y a su derecha */
+.mm-nav-tip {
+  display: none;
   top: 6px;
-  z-index: 30;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--surface);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: var(--shadow-md);
+  left: calc(100% + 14px);
+  line-height: 16px;
   pointer-events: none;
-  animation: mm-pop-in var(--dur-base) var(--ease-out) both;
 }
 
-@keyframes mm-grow-y {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes mm-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes mm-pop-in {
-  from {
-    opacity: 0;
-    transform: translateX(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+.mm-nav-item:hover .mm-nav-tip,
+.mm-nav-item:focus-visible .mm-nav-tip {
+  display: block;
 }
 </style>
