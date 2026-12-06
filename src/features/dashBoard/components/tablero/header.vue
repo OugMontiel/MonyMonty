@@ -95,14 +95,21 @@ onMounted(async () => {
 <template>
   <header class="sticky top-0 z-30 backdrop-blur-xl">
     <div class="flex items-center justify-between gap-4 px-4 py-3 lg:px-6 xl:px-8">
-      <button
-        type="button"
-        class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white/80 p-2 text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        aria-label="Abrir menú lateral"
-        @click="$emit('toggle-menu')"
-      >
-        <Icon icon="ion:menu-outline" class="w-6 h-6" />
-      </button>
+      <!-- Solo en móvil: en escritorio el sidebar se colapsa con su propio botón (lg = SIDEBAR_BREAKPOINT) -->
+      <div class="relative lg:hidden">
+        <button
+          type="button"
+          class="mm-menu-btn inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white/80 p-2 text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          aria-label="Abrir menú lateral"
+          @click="$emit('toggle-menu')"
+        >
+          <Icon icon="ion:menu-outline" :width="24" :height="24" />
+        </button>
+        <!-- .tema solo envuelve el tooltip para no alterar los estilos Tailwind del botón -->
+        <span class="tema mm-menu-tip" data-theme="light" aria-hidden="true">
+          <span class="tooltip">Abrir menú lateral</span>
+        </span>
+      </div>
 
       <div class="flex flex-1 items-center justify-end">
         <!-- Loading state -->
@@ -152,7 +159,7 @@ onMounted(async () => {
                 class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-50"
                 @click="handleMenuAction('Mi perfil')"
               >
-                <Icon icon="ion:person-outline" class="w-5 h-5 text-slate-600" />
+                <Icon icon="ion:person-outline" :width="20" :height="20" class="text-slate-600" />
                 <span class="text-sm font-medium text-slate-700">Mi perfil</span>
               </button>
 
@@ -162,7 +169,7 @@ onMounted(async () => {
                 class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-50"
                 @click="handleMenuAction('Configuración')"
               >
-                <Icon icon="ion:settings-outline" class="w-5 h-5 text-slate-600" />
+                <Icon icon="ion:settings-outline" :width="20" :height="20" class="text-slate-600" />
                 <span class="text-sm font-medium text-slate-700">Configuración</span>
               </button>
 
@@ -172,7 +179,7 @@ onMounted(async () => {
                 class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-50"
                 @click="handleMenuAction('Plan y facturación')"
               >
-                <Icon icon="ion:card-outline" class="w-5 h-5 text-slate-600" />
+                <Icon icon="ion:card-outline" :width="20" :height="20" class="text-slate-600" />
                 <span class="text-sm font-medium text-slate-700">Plan y facturación</span>
               </button>
             </div>
@@ -184,7 +191,7 @@ onMounted(async () => {
                 class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-red-50 focus:outline-none focus:bg-red-50"
                 @click="handleLogout"
               >
-                <Icon icon="ion:log-out-outline" class="w-5 h-5 text-red-600" />
+                <Icon icon="ion:log-out-outline" :width="20" :height="20" class="text-red-600" />
                 <span class="text-sm font-medium text-red-600">Cerrar sesión</span>
               </button>
             </div>
@@ -196,6 +203,28 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* Tooltip del botón de menú: centrado con el botón (alto 42px) y a su derecha */
+.mm-menu-tip {
+  display: none;
+  position: absolute;
+  top: 7px;
+  left: calc(100% + 10px);
+  z-index: 30;
+  min-height: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.mm-menu-tip .tooltip {
+  position: static;
+  line-height: 16px;
+}
+
+.mm-menu-btn:hover + .mm-menu-tip,
+.mm-menu-btn:focus-visible + .mm-menu-tip {
+  display: block;
+}
+
 /* Animaciones del Popover */
 :deep(.p-popover) {
   animation: popoverFadeIn 0.2s ease-out;
