@@ -63,3 +63,18 @@ export const MOVEMENTS_HELP_TEXT = {
   STANDARD: "Operaciones de Ingresos y Egresos.",
   TRANSFERENCIA: "Movimientos entre tus cuentas sin efecto en el balance neto.",
 };
+
+export const HEADER_TOAST_LIFE = {
+  INFO: 3000,
+  ERROR: 4000,
+};
+
+export const HEADER_COPY = {
+  PLAN_FALLBACK: "Plan sin asignar",
+  PROXIMAMENTE_SUMMARY: "Próximamente",
+  proximamenteDetail: (accion) => `"${accion}" llegará muy pronto. Estamos preparándolo para ti.`,
+  ERROR_USUARIO_SUMMARY: "No pudimos cargar tu perfil",
+  ERROR_USUARIO_DETAIL: "Algo no salió como esperábamos. Inténtalo de nuevo en unos segundos.",
+  ERROR_CONEXION_SUMMARY: "Sin conexión",
+  ERROR_CONEXION_DETAIL: "No pudimos cargar tu perfil. Revisa tu conexión e inténtalo de nuevo.",
+};

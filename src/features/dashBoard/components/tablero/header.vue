@@ -1,21 +1,20 @@
 <script setup>
 import {useToast} from "primevue/usetoast";
 import {computed, onMounted, onBeforeUnmount, ref} from "vue";
-import {useRouter, useRoute} from "vue-router";
+import {useRoute} from "vue-router";
 import {Icon} from "@iconify/vue";
 
 import CreateMovimientoModal from "../../../movimientos/components/modals/CreateMovimientoModal.vue";
 
 import {userData} from "../../logic/user.js";
 import {useAuth} from "../../../auth/logic/useAuth.js";
-import {USER_MENU_ITEMS} from "../../logic/dashBoardConstants.js";
+import {USER_MENU_ITEMS, HEADER_TOAST_LIFE, HEADER_COPY} from "../../logic/dashBoardConstants.js";
 
 import {dataDashBoardStore} from "../../../../stores/contexto/dataDashBoardStore";
 
 defineEmits(["toggle-menu"]);
 
 const toast = useToast();
-const router = useRouter();
 const route = useRoute();
 const {logout} = useAuth();
 const {cargarUsuario, usuario: cachedUsuario} = userData();
@@ -28,8 +27,8 @@ const isMovimientoModalOpen = ref(false);
 
 const displayName = computed(() => {
   if (!usuario.value) return "";
-  const nombre = usuario.value.nombre;
-  const apellido = usuario.value.apellido;
+  const nombre = usuario.value.nombre ?? "";
+  const apellido = usuario.value.apellido ?? "";
   return `${nombre} ${apellido}`.trim();
 });
 
@@ -40,7 +39,7 @@ const iniciales = computed(() => {
   return `${nombre}${apellido}`.toUpperCase();
 });
 
-const planLabel = computed(() => usuario.value?.planId || "Plan sin asignar");
+const planLabel = computed(() => usuario.value?.planId || HEADER_COPY.PLAN_FALLBACK);
 
 const toggleUserMenu = () => {
   isUserMenuOpen.value = !isUserMenuOpen.value;
@@ -55,9 +54,9 @@ const handleMenuAction = (action) => {
   closeUserMenu();
   toast.add({
     severity: "info",
-    summary: "En Desarrollo",
-    detail: `La funcionalidad "${action}" está en desarrollo`,
-    life: 3000,
+    summary: HEADER_COPY.PROXIMAMENTE_SUMMARY,
+    detail: HEADER_COPY.proximamenteDetail(action),
+    life: HEADER_TOAST_LIFE.INFO,
   });
 };
 
@@ -68,10 +67,10 @@ const onBuscarShortcut = (event) => {
   handleMenuAction("Buscar");
 };
 
-const handleLogout = () => {
+// logout() limpia la sesión y redirige al Login
+const handleLogout = async () => {
   closeUserMenu();
-  logout();
-  router.push("/");
+  await logout();
 };
 
 onMounted(async () => {
@@ -92,17 +91,17 @@ onMounted(async () => {
     } else {
       toast.add({
         severity: "error",
-        summary: "Error",
-        detail: result.error || "Error al cargar usuario",
-        life: 4000,
+        summary: HEADER_COPY.ERROR_USUARIO_SUMMARY,
+        detail: result.error || HEADER_COPY.ERROR_USUARIO_DETAIL,
+        life: HEADER_TOAST_LIFE.ERROR,
       });
     }
   } catch {
     toast.add({
       severity: "error",
-      summary: "Error de conexión",
-      detail: "Inténtalo de nuevo cargar el Usuario.",
-      life: 4000,
+      summary: HEADER_COPY.ERROR_CONEXION_SUMMARY,
+      detail: HEADER_COPY.ERROR_CONEXION_DETAIL,
+      life: HEADER_TOAST_LIFE.ERROR,
     });
   } finally {
     isLoading.value = false;
