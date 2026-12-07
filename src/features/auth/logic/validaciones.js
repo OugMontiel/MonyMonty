@@ -19,4 +19,3 @@ export function mensajeDe(schema, valor) {
   const res = schema.safeParse(valor);
   return res.success ? "" : res.error.issues[0].message;
 }
-
