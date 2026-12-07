@@ -17,11 +17,10 @@ defineEmits(["toggle-menu"]);
 const toast = useToast();
 const route = useRoute();
 const {logout} = useAuth();
-const {cargarUsuario, usuario: cachedUsuario} = userData();
+const {cargarUsuario, usuario} = userData();
 const storeData = dataDashBoardStore();
 
 const isLoading = ref(false);
-const usuario = ref(cachedUsuario ? cachedUsuario.value : null);
 const isUserMenuOpen = ref(false);
 const isMovimientoModalOpen = ref(false);
 
@@ -76,12 +75,8 @@ const handleLogout = async () => {
 onMounted(async () => {
   window.addEventListener("keydown", onBuscarShortcut);
 
-  // Si ya hay datos del usuario
-  if (usuario.value) {
-    return;
-  }
-
-  // Si no hay datos, cargarlos
+  // Recargar el perfil para no reutilizar datos de una sesión anterior.
+  usuario.value = null;
   isLoading.value = true;
   try {
     const result = await cargarUsuario();
@@ -173,7 +168,7 @@ onBeforeUnmount(() => {
               <span class="avatar usermenu-avatar">{{ iniciales }}</span>
               <div class="grow">
                 <b class="ellipsis usermenu-name">{{ displayName }}</b>
-                <span v-if="usuario?.correo" class="t-xs muted ellipsis usermenu-mail">{{ usuario.correo }}</span>
+                <span v-if="usuario?.email" class="t-xs muted ellipsis usermenu-mail">{{ usuario.email }}</span>
               </div>
             </div>
 
