@@ -1,6 +1,7 @@
 // Constantes del registro por pasos (CrearCuentaView.vue, PasoPlan.vue, PasosRegistro.vue)
 
 export const EDAD_MINIMA = 18;
+export const EDAD_MAXIMA = 120;
 export const TRIAL_DIAS = 7;
 
 export const PASOS_REGISTRO = ["Tus datos", "Acceso", "Plan"];

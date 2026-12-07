@@ -26,7 +26,6 @@ import {
   confirmarClaveSchema,
   aceptaLegalSchema,
   mensajeDe,
-  fechaMaximaNacimiento,
   REQUISITOS_CLAVE,
 } from "../logic/validaciones.js";
 import {CAMPOS_PASO, GENEROS, NIVELES_CLAVE, PASOS_REGISTRO, REGISTRO_COPY, REGISTRO_TOAST_LIFE} from "../logic/registroConstants.js";
@@ -68,8 +67,6 @@ const tocado = reactive({});
 const intentado = ref(false);
 // Cada intento fallido de avanzar vuelve a sacudir los errores visibles para que se note el bloqueo
 const intentosFallidos = ref(0);
-// El DatePicker exige un Date nativo: se convierte desde Luxon solo en este punto de salida
-const fechaMaxima = DateTime.fromISO(fechaMaximaNacimiento()).toJSDate();
 
 const reglas = {
   nombre: nombreSchema,
@@ -219,7 +216,13 @@ async function crearCuenta() {
 </script>
 
 <template>
-  <PasoPlan v-if="paso === PASOS_REGISTRO.length" v-model:plan="form.plan" :cargando="loading" @atras="volver" @crear="crearCuenta" />
+  <PasoPlan
+    v-if="paso === PASOS_REGISTRO.length"
+    v-model:plan="form.plan"
+    :cargando="loading"
+    @atras="volver"
+    @crear="crearCuenta"
+  />
 
   <AuthSplit v-else :info-start="paso + 1" :ancho="440" :enlaces-legales="false">
     <template #cabecera>
@@ -277,14 +280,13 @@ async function crearCuenta() {
           <label for="registro-fecha">Fecha de nacimiento</label>
           <div class="input" :class="{'is-error': error('fechaNacimiento')}">
             <Icon icon="ion:calendar-outline" :width="18" :height="18" />
-            <!-- @hide en vez de @blur: al abrir el calendario el input pierde el foco antes de elegir -->
+            <!-- Sin max-date: si se pasa, PrimeVue ignora silenciosamente fechas escritas manualmente y conserva años parciales -->
             <DatePicker
               v-model="fechaNacimientoPicker"
               input-id="registro-fecha"
               class="fecha-picker"
               date-format="dd/mm/yy"
               placeholder="dd/mm/aaaa"
-              :max-date="fechaMaxima"
               :invalid="Boolean(error('fechaNacimiento'))"
               @hide="marcar('fechaNacimiento')"
             />

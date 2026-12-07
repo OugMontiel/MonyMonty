@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {DateTime} from "luxon";
-import {EDAD_MINIMA, GENEROS} from "./registroConstants.js";
+import {EDAD_MAXIMA, EDAD_MINIMA, GENEROS} from "./registroConstants.js";
 
 /**
  * Reglas de validación del acceso. Son las mismas que ya usaban las vistas con
@@ -28,15 +28,13 @@ const nombreDe = (campo) =>
 export const nombreSchema = nombreDe("nombre");
 export const apellidoSchema = nombreDe("apellido");
 
-/** Fecha más reciente (YYYY-MM-DD) con la que una persona ya cumple la edad mínima. */
-export function fechaMaximaNacimiento(hoy = DateTime.now()) {
-  return hoy.minus({years: EDAD_MINIMA}).toISODate();
-}
-
 export const fechaNacimientoSchema = z
   .string()
   .min(1, {message: "La fecha es obligatoria"})
   .refine((valor) => DateTime.fromISO(valor).isValid, {message: "Selecciona una fecha válida"})
+  .refine((valor) => DateTime.fromISO(valor).startOf("day") >= DateTime.now().minus({years: EDAD_MAXIMA}).startOf("day"), {
+    message: "Ingresa una fecha de nacimiento válida",
+  })
   .refine((valor) => DateTime.fromISO(valor).startOf("day") <= DateTime.now().minus({years: EDAD_MINIMA}).startOf("day"), {
     message: `Debes ser mayor de ${EDAD_MINIMA} años`,
   });
