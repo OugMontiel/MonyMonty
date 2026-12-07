@@ -216,13 +216,7 @@ async function crearCuenta() {
 </script>
 
 <template>
-  <PasoPlan
-    v-if="paso === PASOS_REGISTRO.length"
-    v-model:plan="form.plan"
-    :cargando="loading"
-    @atras="volver"
-    @crear="crearCuenta"
-  />
+  <PasoPlan v-if="paso === PASOS_REGISTRO.length" v-model:plan="form.plan" :cargando="loading" @atras="volver" @crear="crearCuenta" />
 
   <AuthSplit v-else :info-start="paso + 1" :ancho="440" :enlaces-legales="false">
     <template #cabecera>

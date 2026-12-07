@@ -115,13 +115,7 @@ const textoInfo = computed(() => (elegido.value.gratis ? PASO_PLAN_COPY.infoGrat
         <button type="button" class="btn lg ghost" :disabled="cargando" @click="$emit('atras')">
           <Icon icon="ion:arrow-back-outline" :width="18" :height="18" />Atrás
         </button>
-        <button
-          type="button"
-          class="btn primary lg"
-          :class="{'is-loading': cargando}"
-          :disabled="cargando"
-          @click="$emit('crear')"
-        >
+        <button type="button" class="btn primary lg" :class="{'is-loading': cargando}" :disabled="cargando" @click="$emit('crear')">
           {{ textoBoton }}<Icon icon="ion:arrow-forward-outline" :width="18" :height="18" />
         </button>
       </div>
