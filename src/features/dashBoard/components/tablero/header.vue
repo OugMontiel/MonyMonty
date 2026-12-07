@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
       <!-- Usuario -->
       <div v-if="isLoading" class="row gap-3">
         <Skeleton shape="circle" size="2rem" />
-        <Skeleton width="7rem" height="0.85rem" />
+        <Skeleton width="7rem" height="0.85rem" class="topuser-skel-texto" />
       </div>
 
       <div v-else class="topuser-wrap" @keydown.esc="closeUserMenu">
@@ -381,7 +381,8 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1100px) {
-  .topuser-name {
+  .topuser-name,
+  .topuser-skel-texto {
     display: none;
   }
 
@@ -396,6 +397,30 @@ onBeforeUnmount(() => {
   .buscar-texto,
   .buscar .kbd {
     display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .topuser {
+    gap: 0;
+    height: 36px;
+    padding: 0 3px;
+  }
+
+  .topuser-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .topuser-chev {
+    display: none;
+  }
+
+  /* El menú no puede ser más ancho que la pantalla */
+  .usermenu {
+    width: calc(100vw - 24px);
+    max-width: 320px;
   }
 }
 </style>

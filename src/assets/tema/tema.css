@@ -446,6 +446,8 @@
 .tema .side, .tema .barra-superior .segmentado, .tema .barra-superior > .btn:not(.icon), .tema .fab { display: none; }
 .tema .barra-superior { padding: 16px; gap: 8px; }
 .tema .barra-superior .t-h1 { font-size: 22px; line-height: 28px; }
+.tema .barra-superior > .grow { min-width: 0; }
+.tema .barra-superior > .grow > .crumb, .tema .barra-superior > .grow > .t-h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tema .content { padding: 0 16px 24px; gap: 16px; }
 .tema .grid { gap: 12px; }
 .tema .g2, .tema .g3 { grid-template-columns: minmax(0, 1fr); }
@@ -468,6 +470,12 @@
 .tema .bottomnav button.is-on { color: var(--brand-ink); }
 .tema .bottomnav .bn-add { width: 54px; height: 54px; margin: -26px auto 0; border-radius: 18px; background: var(--brand-strong); color: var(--on-brand); display: grid; place-items: center; box-shadow: var(--shadow-brand); transition: transform var(--dur-base) var(--ease-spring); }
 .tema .bottomnav .bn-add:hover { transform: rotate(90deg); }
+}
+@media (max-width: 400px) {
+.tema .barra-superior { padding: 12px; gap: 6px; }
+.tema .barra-superior .t-h1 { font-size: 18px; line-height: 24px; }
+.tema .barra-superior .crumb { font-size: 12px; line-height: 16px; }
+.tema .barra-superior > .btn.icon { width: 36px; height: 36px; }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
