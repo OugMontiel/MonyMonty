@@ -3,6 +3,7 @@ import {ref} from "vue";
 
 import HeaderView from "../components/tablero/header.vue";
 import SidebarView from "../components/tablero/sidebar.vue";
+import BarraInferior from "../components/tablero/barraInferior.vue";
 import FloatingMenu from "../../movimientos/components/FloatingMenu.vue";
 
 const sidebarRef = ref(null);
@@ -26,19 +27,33 @@ const toggleSidebar = () => {
 
       <!-- Main Content -->
       <div class="flex flex-1 relative">
-        <main class="flex-1 relative">
+        <main class="flex-1 relative contenido-tablero">
           <router-view v-slot="{Component}">
             <keep-alive>
               <component :is="Component" />
             </keep-alive>
           </router-view>
 
-          <!-- Floating Action Button -->
-          <FloatingMenu />
+          <!-- Floating Action Button (en móvil lo reemplaza el "+" de la barra inferior) -->
+          <FloatingMenu class="menu-flotante" />
         </main>
       </div>
     </div>
+
+    <!-- Navegación inferior, solo en móvil (S24) -->
+    <BarraInferior />
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+@media (max-width: 720px) {
+  /* Espacio para que la barra inferior fija no tape el final del contenido */
+  .contenido-tablero {
+    padding-bottom: 96px;
+  }
+
+  .menu-flotante {
+    display: none;
+  }
+}
+</style>
