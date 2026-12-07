@@ -38,8 +38,6 @@ const iniciales = computed(() => {
   return `${nombre}${apellido}`.toUpperCase();
 });
 
-const saludo = computed(() => HEADER_COPY.saludo(usuario.value?.nombre));
-
 const planLabel = computed(() => usuario.value?.planId || HEADER_COPY.PLAN_FALLBACK);
 
 const toggleUserMenu = () => {
@@ -114,19 +112,18 @@ onBeforeUnmount(() => {
   <!-- display: contents mantiene el sticky del header sin crear una caja extra -->
   <div class="tema topbar-scope" data-theme="light">
     <header class="barra-superior">
-      <button type="button" class="btn icon ghost abrir-menu" aria-label="Abrir menú lateral" @click="$emit('toggle-menu')">
+      <button type="button" class="btn icon ghost" aria-label="Abrir menú lateral" @click="$emit('toggle-menu')">
         <Icon icon="ion:menu-outline" :width="22" :height="22" />
       </button>
 
       <!-- Título de la vista -->
-      <div class="grow barra-titulo">
-        <div v-if="route.meta.crumb" class="crumb solo-escritorio">{{ route.meta.crumb }}</div>
-        <div class="crumb solo-movil">{{ saludo }}</div>
+      <div class="grow">
+        <div v-if="route.meta.crumb" class="crumb">{{ route.meta.crumb }}</div>
         <h1 v-if="route.meta.title" class="t-h1">{{ route.meta.title }}</h1>
       </div>
 
       <!-- Búsqueda -->
-      <button type="button" class="btn buscar" aria-label="Buscar" aria-keyshortcuts="Control+K" @click="handleMenuAction('Buscar')">
+      <button type="button" class="btn buscar" aria-keyshortcuts="Control+K" @click="handleMenuAction('Buscar')">
         <Icon icon="ion:search-outline" :width="18" :height="18" />
         <span class="grow buscar-texto">Buscar…</span>
         <span class="kbd">Ctrl</span>
@@ -216,22 +213,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .topbar-scope {
   display: contents;
-}
-
-/* El título cede espacio a los botones: se corta con "…" en vez de empujarlos fuera de la pantalla */
-.tema .barra-superior > .barra-titulo {
-  min-width: 0;
-}
-
-.barra-titulo .crumb,
-.barra-titulo .t-h1 {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.solo-movil {
-  display: none;
 }
 
 /* Botón de búsqueda */
@@ -415,63 +396,6 @@ onBeforeUnmount(() => {
   .buscar-texto,
   .buscar .kbd {
     display: none;
-  }
-}
-
-/* Móvil (S24): saludo + título pequeño, búsqueda y notificaciones como íconos y solo el avatar.
-   La navegación pasa a la barra inferior, así que se oculta el botón del menú lateral */
-@media (max-width: 720px) {
-  .abrir-menu,
-  .solo-escritorio,
-  .topuser-chev {
-    display: none;
-  }
-
-  .solo-movil {
-    display: block;
-  }
-
-  .barra-titulo .crumb {
-    font-size: 12px;
-    line-height: 16px;
-  }
-
-  .tema .barra-superior .barra-titulo .t-h1 {
-    font-size: 20px;
-    line-height: 26px;
-  }
-
-  /* tema.css oculta en móvil los botones de texto de la barra; la búsqueda se queda como ícono */
-  .tema .barra-superior > .btn.buscar {
-    display: inline-flex;
-    width: 42px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .topuser {
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .topuser:hover {
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .topuser-avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 13px;
-    box-shadow:
-      0 0 0 2px var(--surface),
-      0 0 0 3px var(--line);
-  }
-
-  .usermenu {
-    width: min(320px, calc(100vw - 32px));
   }
 }
 </style>
