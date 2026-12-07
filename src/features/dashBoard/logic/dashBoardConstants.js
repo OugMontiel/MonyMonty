@@ -59,6 +59,14 @@ export const USER_MENU_ITEMS = [
   },
 ];
 
+// Barra de navegación inferior en móvil (S24). "accion" es el texto del aviso "Próximamente"
+export const BOTTOM_NAV_ITEMS = [
+  {id: "inicio", icon: "ion:grid-outline", title: "Inicio", path: "/tablero"},
+  {id: "movimientos", icon: "ion:swap-horizontal-outline", title: "Movimientos", accion: "Movimientos"},
+  {id: "planear", icon: "ion:pie-chart-outline", title: "Planear", accion: "Planear"},
+  {id: "perfil", icon: "ion:person-outline", title: "Perfil", accion: "Mi perfil"},
+];
+
 export const MOVEMENTS_HELP_TEXT = {
   STANDARD: "Operaciones de Ingresos y Egresos.",
   TRANSFERENCIA: "Movimientos entre tus cuentas sin efecto en el balance neto.",
@@ -71,6 +79,8 @@ export const HEADER_TOAST_LIFE = {
 
 export const HEADER_COPY = {
   PLAN_FALLBACK: "Plan sin asignar",
+  // En móvil (S24) el saludo reemplaza la miga de pan
+  saludo: (nombre) => (nombre ? `Hola, ${nombre}` : "Hola"),
   PROXIMAMENTE_SUMMARY: "Próximamente",
   proximamenteDetail: (accion) => `"${accion}" llegará muy pronto. Estamos preparándolo para ti.`,
   ERROR_USUARIO_SUMMARY: "No pudimos cargar tu perfil",
