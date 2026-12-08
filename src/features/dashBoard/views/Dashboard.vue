@@ -2,6 +2,7 @@
 import {onMounted} from "vue";
 
 import DashBoardCards from "../components/DashBoardCards.vue";
+import PresupuestoTablero from "../components/PresupuestoTablero.vue";
 import DashBoardMovimientos from "../components/DashBoardMovimientos.vue";
 import DashBoardTransferencias from "../components/DashBoardTransferencias.vue";
 import CategoriaRanking from "../components/CategoriaRanking.vue";
@@ -33,6 +34,10 @@ onMounted(() => {
       <!-- Ranking Visual de Categorías -->
       <div class="col-span-1">
         <CategoriaRanking />
+      </div>
+      <!-- Presupuesto del mes -->
+      <div class="col-span-1 lg:col-start-2">
+        <PresupuestoTablero />
       </div>
     </div>
   </div>
