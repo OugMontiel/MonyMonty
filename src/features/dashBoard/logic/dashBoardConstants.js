@@ -107,3 +107,59 @@ export const MOVEMENTS_HELP_TEXT = {
   STANDARD: "Operaciones de Ingresos y Egresos.",
   TRANSFERENCIA: "Movimientos entre tus cuentas sin efecto en el balance neto.",
 };
+
+// ─── Barra de filtros del tablero (S17) ─────────────────────────────────────
+export const PERIODOS_TABLERO = [
+  {id: PERIOD_FILTERS.SEMANA, etiqueta: "Semana", unidad: "week"},
+  {id: PERIOD_FILTERS.MES, etiqueta: "Mes", unidad: "month"},
+  {id: PERIOD_FILTERS.ANO, etiqueta: "Año", unidad: "year"},
+];
+
+export const PERIODO_TABLERO_DEFECTO = PERIOD_FILTERS.MES;
+
+// GET entidad solo entrega la etiqueta "TIPO - nombre - número"; el tipo decide icono y color
+export const CUENTA_VISUAL_POR_TIPO = {
+  BANCO: {icono: "ion:business-outline", color: "var(--cat-sky)"},
+  EFECTIVO: {icono: "ion:cash-outline", color: "var(--cat-green)"},
+  COOPERATIVA: {icono: "ion:people-outline", color: "var(--cat-indigo)"},
+};
+
+export const ICONO_CUENTA_DEFECTO = "ion:wallet-outline";
+export const ICONO_CATEGORIA_DEFECTO = "ion:pricetag-outline";
+
+// La API aún no guarda color: se reparte la paleta de categorías según el orden de la lista
+export const PALETA_FILTROS = [
+  "var(--cat-teal)",
+  "var(--cat-indigo)",
+  "var(--cat-orange)",
+  "var(--cat-amber)",
+  "var(--cat-plum)",
+  "var(--cat-pink)",
+  "var(--cat-sky)",
+  "var(--cat-green)",
+];
+
+export const FILTROS_TABLERO_COPY = {
+  ARIA_BARRA: "Filtros del tablero",
+  ARIA_PERIODO: "Periodo del tablero",
+  CUENTAS: {
+    ICONO: "ion:wallet-outline",
+    TODAS: "Todas las cuentas",
+    PLURAL: "cuentas",
+    TITULO: "Filtrar por cuenta",
+    VACIO: "Aún no tienes cuentas. Crea una para filtrar por ella.",
+  },
+  CATEGORIAS: {
+    ICONO: "ion:pricetags-outline",
+    TODAS: "Todas las categorías",
+    PLURAL: "categorías",
+    TITULO: "Filtrar por categoría",
+    VACIO: "Aún no tienes categorías. Crea una para filtrar por ella.",
+  },
+  LIMPIAR_FILTROS: "Limpiar filtros",
+  LIMPIAR_LISTA: "Limpiar",
+  LISTO: "Listo",
+  AVISO_PREFIJO: "Viendo",
+  AVISO_DETALLE: "Todo el tablero muestra solo lo que coincide con estos filtros.",
+  quitarFiltro: (nombre) => `Quitar filtro ${nombre}`,
+};
