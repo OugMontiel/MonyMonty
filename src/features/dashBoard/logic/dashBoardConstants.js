@@ -107,3 +107,21 @@ export const MOVEMENTS_HELP_TEXT = {
   STANDARD: "Operaciones de Ingresos y Egresos.",
   TRANSFERENCIA: "Movimientos entre tus cuentas sin efecto en el balance neto.",
 };
+
+// ─── Gráfica Flujo de dinero (S17) ──────────────────────────────────────────
+export const LOCALE_TABLERO = "es-CO";
+export const DIVISA_TABLERO = "COP";
+
+export const MESES_FLUJO = 6;
+
+// Espacio libre sobre el punto más alto, para que la línea no toque el borde
+export const HOLGURA_FLUJO = 1.12;
+
+export const FLUJO_COPY = {
+  TITULO: "Flujo de dinero",
+  INGRESOS: "Ingresos",
+  GASTOS: "Gastos",
+  subtitulo: (conFiltros) => `Últimos ${MESES_FLUJO} meses · ${conFiltros ? "con tus filtros" : "todas tus cuentas"}`,
+  VACIO: `Aún no hay movimientos en estos ${MESES_FLUJO} meses.`,
+  aria: (mes, ingresos, gastos) => `Flujo de los últimos ${MESES_FLUJO} meses. En ${mes}: ingresos ${ingresos}, gastos ${gastos}.`,
+};

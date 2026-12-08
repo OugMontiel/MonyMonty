@@ -26,8 +26,12 @@ export function dataMovimientos() {
     return request("movimiento/list", payload);
   };
 
+  // Totales de otro rango de fechas, con el resto de filtros vigentes (gráfica de flujo)
+  const totalesDelRango = (fechaInicio, fechaFin) => request("movimiento/dashboard", {fechaInicio, fechaFin});
+
   return {
     cars,
+    totalesDelRango,
     rankingCategorias,
     getAllMovimientos,
   };

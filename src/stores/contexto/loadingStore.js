@@ -9,6 +9,7 @@ export const useLoadingStore = defineStore("loading", {
     categorias: false,
     dashboardMovimientos: false,
     dashboardTransferencias: false,
+    dashboardFlujo: false,
 
     // Creation states
     createCategoria: false,
