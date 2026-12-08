@@ -4,7 +4,7 @@ import {onMounted} from "vue";
 import DashBoardCards from "../components/DashBoardCards.vue";
 import DashBoardMovimientos from "../components/DashBoardMovimientos.vue";
 import DashBoardTransferencias from "../components/DashBoardTransferencias.vue";
-import CategoriaRanking from "../components/CategoriaRanking.vue";
+import DonaCategorias from "../components/DonaCategorias.vue";
 import DashboardFilters from "../components/DashboardFilters.vue";
 
 import {dataDashBoardStore} from "../../../stores/contexto/dataDashBoardStore";
@@ -30,9 +30,9 @@ onMounted(() => {
         <DashBoardMovimientos />
         <DashBoardTransferencias />
       </div>
-      <!-- Ranking Visual de Categorías -->
+      <!-- Gasto por categoría -->
       <div class="col-span-1">
-        <CategoriaRanking />
+        <DonaCategorias />
       </div>
     </div>
   </div>
