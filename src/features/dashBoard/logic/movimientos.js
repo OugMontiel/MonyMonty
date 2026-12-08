@@ -25,10 +25,16 @@ export function dataMovimientos() {
     if (filters.tipo) payload.tipo = filters.tipo;
     return request("movimiento/list", payload);
   };
+  // Ranking de todas las categorías: la dona las muestra todas y resalta las elegidas en el filtro
+  const rankingTodasLasCategorias = () => {
+    if (!filterStore.categorias.length) return rankingCategorias();
+    return request("movimiento/ranking", {categorias: undefined});
+  };
 
   return {
     cars,
     rankingCategorias,
     getAllMovimientos,
+    rankingTodasLasCategorias,
   };
 }
