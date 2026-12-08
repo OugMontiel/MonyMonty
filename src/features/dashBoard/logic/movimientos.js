@@ -18,7 +18,8 @@ export function dataMovimientos() {
       return {...res};
     }
   };
-  const cars = () => request("movimiento/dashboard");
+  // `cambios` reemplaza parte de los filtros (otro rango de fechas, o categorias: undefined para quitarlas)
+  const cars = (cambios = {}) => request("movimiento/dashboard", cambios);
   const rankingCategorias = () => request("movimiento/ranking");
   const getAllMovimientos = (page = 1, limit = 10, filters = {}) => {
     const payload = {page, limit};
