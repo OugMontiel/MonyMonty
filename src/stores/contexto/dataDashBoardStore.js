@@ -1,11 +1,17 @@
 import {defineStore} from "pinia";
 import {dataMovimientos} from "@/features/dashBoard/logic/movimientos";
 import {useLoadingStore} from "./loadingStore";
+import {useDashboardFilters} from "./filterStore";
+import {periodoDelRango, rangoAnterior} from "@/features/dashBoard/logic/kpisTablero";
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 const defaultState = () => ({
   dataDashBoard: {
     cards: [],
+    // Mismos totales del periodo anterior, para la comparación de las tarjetas
+    cardsAnterior: {},
+    // Gasto del periodo sin el filtro de categorías: base del "peso" de una categoría
+    gastoSinCategorias: null,
     rankingCategorias: [],
     listaMovimientos: [],
     listaTransacciones: [],
@@ -37,12 +43,27 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
   actions: {
     async fetchCards() {
       const loadingStore = useLoadingStore();
+      const filterStore = useDashboardFilters();
       const {cars} = dataMovimientos();
 
+      // La API recibe fechas JS: la conversión desde Luxon ocurre aquí
+      const [inicioPrevio, finPrevio] = rangoAnterior(periodoDelRango(filterStore.fechaInicio, filterStore.fechaFin));
+      const anterior = {fechaInicio: inicioPrevio.toJSDate(), fechaFin: finPrevio.toJSDate()};
+      const conCategorias = filterStore.categorias.length > 0;
+
       loadingStore.start("dashboardCards");
-      const data = await cars();
-      this.dataDashBoard.cards = data.data.data;
-      loadingStore.stop("dashboardCards");
+      try {
+        const [actual, previo, sinCategorias] = await Promise.all([
+          cars(),
+          cars(anterior),
+          conCategorias ? cars({categorias: undefined}) : null,
+        ]);
+        this.dataDashBoard.cards = actual.data.data;
+        this.dataDashBoard.cardsAnterior = previo.data.data;
+        this.dataDashBoard.gastoSinCategorias = sinCategorias?.data.data.totalEgresado ?? null;
+      } finally {
+        loadingStore.stop("dashboardCards");
+      }
     },
 
     async fetchRankingCategorias() {
