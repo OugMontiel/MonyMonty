@@ -29,9 +29,7 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
   state: () => defaultState(),
 
   // ── Getters ────────────────────────────────────────────────────
-  getters: {
-    hasRankingCategorias: (state) => state.dataDashBoard.rankingCategorias.length > 0,
-  },
+  getters: {},
 
   // ── Actions ────────────────────────────────────────────────────
   actions: {
@@ -47,12 +45,16 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
 
     async fetchRankingCategorias() {
       const loadingStore = useLoadingStore();
-      const {rankingCategorias} = dataMovimientos();
+      const {rankingTodasLasCategorias} = dataMovimientos();
 
+      // Sin el filtro de categorías: la dona muestra todas y resalta las elegidas
       loadingStore.start("categorias");
-      const data = await rankingCategorias();
-      this.dataDashBoard.rankingCategorias = data.data.data;
-      loadingStore.stop("categorias");
+      try {
+        const data = await rankingTodasLasCategorias();
+        this.dataDashBoard.rankingCategorias = data.data.data;
+      } finally {
+        loadingStore.stop("categorias");
+      }
     },
 
     async fetchListaMovimientos() {
