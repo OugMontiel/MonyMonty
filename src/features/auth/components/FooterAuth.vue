@@ -24,7 +24,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <footer class="t-xs muted row gap-4" style="flex-wrap: wrap">
+  <footer class="t-xs muted row gap-4 footer-auth">
     <button type="button" class="footer-link" @click="showCondiciones = true">Términos</button>
     <button type="button" class="footer-link" @click="showPrivacidad = true">Privacidad</button>
     <span>&copy; {{ currentYear }} MonyMonty</span>
@@ -34,6 +34,9 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.footer-auth {
+  flex-wrap: wrap;
+}
 .footer-link {
   border: 0;
   padding: 0;

@@ -12,14 +12,6 @@ const visible = defineModel({type: Boolean, required: true});
 const modal = ref(null);
 const textoCompleto = ref(false);
 
-function cerrar() {
-  visible.value = false;
-}
-
-function alTeclear(e) {
-  if (e.key === "Escape") cerrar();
-}
-
 watch(visible, async (abierto) => {
   document.body.style.overflow = abierto ? "hidden" : "";
   if (!abierto) return;
@@ -27,6 +19,14 @@ watch(visible, async (abierto) => {
   await nextTick();
   modal.value?.focus();
 });
+
+function cerrar() {
+  visible.value = false;
+}
+
+function alTeclear(e) {
+  if (e.key === "Escape") cerrar();
+}
 
 onBeforeUnmount(() => {
   document.body.style.overflow = "";
