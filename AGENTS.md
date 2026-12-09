@@ -1,80 +1,40 @@
-# Reglas del Repositorio
+# AGENTS.md — Guía y Enrutador de Reglas
 
-Aplica estas reglas de forma estricta en cualquier generación, refactorización o revisión de código. Antes de dar por terminado un cambio,
-verifica una por una que se cumplan.
+Este archivo es el punto de entrada obligatorio antes de generar, refactorizar o revisar código en MonyMonty. Cada regla detallada vive en
+un único archivo bajo `docs/` con código único (`COD-*`, `ARQ-*`, `COL-*`, `LAY-*`, etc.).
 
-## 1. Lenguaje (100% JavaScript)
+## Reglas inviolables (lectura inmediata)
 
-- **Prohibido TypeScript:** No usar `<script setup lang="ts">`, archivos `.ts`, interfaces, `type`, anotaciones (`: string`), genéricos
-  (`defineProps<...>()`), ni `as`.
-- **Permitido:** Declaración de props y modelos nativos de Vue en JS (`defineProps`, `defineModel` con `type`, `required` y `default`), ya
-  que definen el contrato del componente y no son TypeScript ni validación de negocio.
+1. **100 % JavaScript (`COD-1`):** prohibido TypeScript (`.ts`, `lang="ts"`, interfaces, anotaciones, genéricos, `as`).
+2. **Fechas solo con Luxon (`COD-2`):** prohibido `new Date()`, `Date.now()`, `Date.parse()` y concatenaciones manuales de fecha.
+3. **Todo UI nuevo dentro de `.tema` (`ARQ-3`, `ARQ-5`):** ningún componente nuevo va fuera de
+   `<div class="tema" :data-theme="temaActual">`, incluido todo `<Teleport>`. Nunca mezclar `.tema` dentro de componentes heredados
+   (`ARQ-8`).
+4. **Prettier como única fuente de verdad (`COD-15`):** respetar `.prettierrc` sin excepciones.
 
-## 2. Fechas y Tiempo (Exclusivo Luxon)
+## Tabla de enrutamiento (qué leer antes de escribir código)
 
-- **Prohibido:** `new Date()`, `Date.now()`, `Date.parse()` y concatenación manual de strings de fecha (ej. `${fecha}T00:00:00`).
-- **Obligatorio:** Usar `DateTime`, `Duration` o `Interval` de `luxon` (ej. `DateTime.fromISO(...)`).
-- Si una librería externa o API exige un `Date` nativo o string ISO, ejecuta toda la lógica en Luxon y convierte únicamente en el punto de
-  salida (`.toJSDate()` / `.toISO()`).
+| Tipo de tarea                                                              | Archivo a consultar                                                                               | Cuándo aplicarlo                                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Lógica JS, Vue `<script setup>`, validación Zod, HTTP, stores, refactor    | `docs/reglas-codigo.md` (`COD-*`)                                                                 | En cualquier cambio de `.js` o `.vue`.                                             |
+| Colores, tipografía, montos, iconos, animaciones, accesibilidad, copy      | `docs/sistema-diseno.md` (`ARQ-*`, `PRI-*`, `COL-*`, `TIP-*`, `MOV-*`, `ICO-*`, `ACC-*`, `TXT-*`) | Al crear o modificar UI, textos, iconos o estilos visuales.                        |
+| Breakpoints, shell, sidebar, topbar, bottomnav, `z-index`, modales/drawers | `docs/layout-componentes.md` (`LAY-*`, `COM-*`)                                                   | Al maquetar vistas responsivas, capas flotantes o componentes del sistema.         |
+| Traducir una pantalla del lienzo o crear/cambiar tokens y componentes      | `docs/flujo-cambios.md` (`LIE-*`, `CAM-*`)                                                        | Al pasar diseños de `tokens.json`/lienzo a Vue o extender `tema.css`.              |
+| Consultar orden de construcción de pantallas (`F0–F21`)                    | `docs/roadmap-pantallas.md`                                                                       | Al planear o priorizar qué pantalla `S01–S136` implementar.                        |
+| Depurar bugs de scroll, flex, cascada CSS o botones en móvil               | `docs/errores-conocidos.md` (`ERR-*`)                                                             | Antes de tocar modales con scroll, divisores flex, scroll spy o `.barra-superior`. |
+| Crear ramas, PRs, hotfixes o limpiar ramas                                 | `docs/workflow-git.md`                                                                            | Al iniciar o cerrar cualquier rama de trabajo.                                     |
 
-## 3. Iconografía
+> **Fuente única de valores exactos (hex, px, radios, sombras, duraciones):** `project/ds/monymonty/tokens.json` y
+> `src/assets/tema/tema.css`.
 
-- **Prohibido:** Diccionarios manuales de trazos SVG o renderizar iconos con `v-html`.
-- **Obligatorio:** Usar exclusivamente `<Icon>` de `@iconify/vue` con el set `ion:<nombre>-outline` y declarar siempre `:width` y `:height`.
+## Checklist rápido de cierre antes de PR
 
-## 4. Validación y Código Muerto
-
-- **Prohibido en `.vue` (`views/` y `components/`):** Importar `zod` o definir esquemas de validación inline. Toda regla debe importarse
-  desde `logic/validaciones.js`.
-- **Cero código muerto:** No incluir funciones utilitarias ni esquemas "preparatorios" que no tengan al menos un consumidor activo en la
-  rama actual.
-
-## 5. Externalización de Constantes y Copy
-
-- `<script setup>` debe contener únicamente estado reactivo, ciclo de vida y manejadores de eventos de UI.
-- Extraer catálogos estáticos, textos extensos (legales/onboarding), tiempos de configuración y metadatos compartidos a archivos dedicados
-  (`Const.js` / `*Constants.js`).
-
-## 6. Estructura y Orden de `<script setup>`
-
-- Todo bloque `<script setup>` debe seguir estrictamente este orden de arriba hacia abajo:
-  1. `import` (librerías, componentes, lógica y constantes).
-  2. Contrato del componente (`defineProps`, `defineModel`, `defineEmits`, `defineExpose`) — **prohibido** declararlos en medio de la
-     lógica.
-  3. Estado reactivo (`ref`, `reactive`) y stores.
-  4. Propiedades computadas y observadores (`computed`, `watch`).
-  5. Funciones y manejadores de eventos.
-  6. Ciclo de vida (`onMounted`, `onBeforeUnmount`, etc.).
-
-## 7. Scroll Spy y Smooth Scroll
-
-- Al combinar navegación por anclas (`scrollTo({ behavior: 'smooth' })`) con detección de sección activa (`@scroll`):
-  1. Seleccionar de inmediato el ítem clicado.
-  2. Bloquear la recalculación automática durante la transición.
-  3. Liberar el bloqueo ante entrada manual (`wheel`, `touchmove`).
-  4. Limpiar cualquier temporizador en `onBeforeUnmount`.
-
-## 8. UX Writing y Tono de Marca
-
-- No insertar textos genéricos (títulos, estados vacíos, placeholders o errores de validación) sin ajustarlos al tono de comunicación y al
-  dominio corporativo vigente en la aplicación.
-
-## 9. Formato y Longitud de Línea
-
-- **Prohibido:** Compactar en una sola línea objetos con múltiples propiedades o etiquetas Vue con más de 3–4 atributos si superan el ancho
-  de lectura estándar.
-- Todo código debe respetar el formateador del proyecto para mantener diffs atómicos y legibles en los PR.
-
-## 10. Calidad y Seguridad (SonarQube)
-
-- **Complejidad Cognitiva:** Mantener la complejidad cognitiva de cada función por debajo de 15. Usar _early returns_ (retornos tempranos) y
-  extraer subfunciones en lugar de anidar `if/else` o bucles.
-- **Sin duplicación:** Extraer lógica repetida en utilidades o composables reutilizables; evitar bloques duplicados.
-- **Código limpio:** Sin variables, parámetros o `import` sin usar; sin `console.log` ni código comentado; usar siempre igualdad estricta
-  (`===` / `!==`) y `const`/`let` (nunca `var`).
-- **Expresiones legibles:** Prohibido anidar operadores ternarios (`a ? b : c ? d : e`) y funciones con demasiados parámetros (agrupar en un
-  objeto si superan 4).
-- **Manejo de errores y promesas:** No dejar bloques `catch` vacíos ni promesas sin manejar (`await` o `.catch()`); no usar `return await`
-  redundante fuera de `try/catch`.
-- **Seguridad (Hotspots):** Prohibido `eval()`, `innerHTML`, `v-html` con datos dinámicos, secretos/tokens hardcodeados y expresiones
-  regulares vulnerables a ReDoS.
+- [ ] **Código:** 100 % JS (`COD-1`), fechas con Luxon (`COD-2`), sin Zod en `.vue` (`COD-3`), cero código muerto (`COD-4`),
+      `<script setup>` en orden (`COD-9`), listeners/timers limpiados en `onBeforeUnmount` (`COD-10`), complejidad cognitiva < 15 y sin
+      `console.log` (`COD-16`).
+- [ ] **Diseño y UX:** solo variables/clases de `.tema` sin valores sueltos (`ARQ-2`), iconos `<Icon icon="ion:*-outline" :width :height />`
+      (`ICO-1`, `ICO-2`), copy en constantes y en tono de _tú_ (`COD-7`, `TXT-1`, `TXT-7`), montos con formato colombiano y `$ 0` neutro
+      (`TIP-8`).
+- [ ] **Responsive y accesibilidad:** validado en `390px`, `1024px` y `1280px` (`LAY-1`), `safe-area-inset-bottom` en móvil (`LAY-6`), foco
+      visible y contrato completo de modal si aplica (`ACC-3`, `COM-12`), contraste claro/oscuro (`ACC-1`).
+- [ ] **Verificación técnica:** `npx prettier --check` y `npx vite build` pasan sin errores (`COD-15`, `CAM-6`).
