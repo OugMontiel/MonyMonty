@@ -38,6 +38,71 @@ export const getCardDescription = (period) => {
   return CARD_PERIOD_DESCRIPTIONS[period];
 };
 
+export const SIDEBAR_BREAKPOINT = "(min-width: 1024px)";
+
+export const SECCION_EN_CONSTRUCCION_COPY = {
+  etiqueta: "Muy pronto",
+  mensaje: "Estamos preparando esta sección para que tengas tu dinero aún más claro. Mientras tanto, revisa tu estado actual.",
+  accion: "Ir a mi estado actual",
+};
+
+export const SIDEBAR_SECTIONS = [
+  {
+    id: "resumen",
+    title: "Resumen",
+    items: [
+      {
+        id: "tablero",
+        icon: "ion:grid-outline",
+        title: "Mi estado actual",
+        path: "/tablero",
+      },
+      {
+        id: "movimientos",
+        icon: "ion:swap-horizontal-outline",
+        title: "Movimientos",
+        path: "/movimientos",
+      },
+      {
+        id: "reportes",
+        icon: "ion:stats-chart-outline",
+        title: "Reportes",
+        path: "/reportes",
+      },
+    ],
+  },
+  {
+    id: "mi-dinero",
+    title: "Mi dinero",
+    items: [
+      {
+        id: "gastos",
+        icon: "ion:trending-down-outline",
+        title: "Mis gastos",
+        path: "/gastos",
+      },
+      {
+        id: "ingresos",
+        icon: "ion:trending-up-outline",
+        title: "Mis ingresos",
+        path: "/ingresos",
+      },
+      {
+        id: "cuentas",
+        icon: "ion:wallet-outline",
+        title: "Mis cuentas",
+        path: "/cuentas",
+      },
+      {
+        id: "categorias",
+        icon: "ion:pricetags-outline",
+        title: "Categorías",
+        path: "/categorias",
+      },
+    ],
+  },
+];
+
 export const USER_MENU_ITEMS = [
   {
     id: "perfil",

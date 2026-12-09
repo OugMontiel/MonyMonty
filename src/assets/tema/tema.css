@@ -1496,6 +1496,16 @@
   border-top: 1px solid var(--line);
   margin-top: var(--space-2);
 }
+/* Modales legales (Términos y Privacidad): un solo tamaño de texto; solo los títulos cambian */
+.tema .modal-legal {
+  font-size: var(--typography-text-body-font-size);
+  line-height: var(--typography-text-body-line-height);
+}
+.tema .modal-legal .menu-item,
+.tema .modal-legal .banner,
+.tema .modal-legal .btn.sm {
+  font-size: inherit;
+}
 .tema .modal .modal-b > * {
   animation: rise var(--dur-slow) var(--ease-out) both;
 }

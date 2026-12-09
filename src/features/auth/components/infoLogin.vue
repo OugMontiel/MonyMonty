@@ -3,7 +3,7 @@
  * Panel informativo del acceso: carrusel de 5 tarjetas (qué es la app, promesa y 3 características).
  * `start` permite que cada pantalla abra en una tarjeta distinta.
  */
-import {ref, computed, onMounted, onBeforeUnmount} from "vue";
+import {ref, computed, watch, onMounted, onBeforeUnmount} from "vue";
 import {Icon} from "@iconify/vue";
 import {TITULOS, INTERVALO_MS} from "../views/Const.js";
 
@@ -15,6 +15,9 @@ const actual = ref(props.start % TITULOS.length);
 let timer = null;
 
 const dots = computed(() => TITULOS.map((label, k) => ({label, activo: k === actual.value})));
+
+// El registro por pasos cambia `start` sin remontar el panel: se salta a la tarjeta nueva
+watch(() => props.start, ir);
 
 function programar() {
   clearInterval(timer);
