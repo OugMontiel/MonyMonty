@@ -41,11 +41,14 @@ import SelectButton from "primevue/selectbutton";
 import ColorPicker from "primevue/colorpicker";
 import Checkbox from "primevue/checkbox";
 
+import {LOCALE_ES} from "./localeEs.js";
+
 export function registerPrimeVue(app) {
   // plugins
   app.use(PrimeVue, {
     ripple: true,
     inputStyle: "outlined",
+    locale: LOCALE_ES,
     theme: {
       preset: Aura,
       options: {

@@ -1,27 +1,41 @@
 <script setup>
 /**
- * Modal de Términos y condiciones (S07).
- * Índice lateral, progreso de lectura y, si `conAceptar` está activo, un botón
- * "Acepto" que solo se habilita al llegar al final del texto.
+ * Modal de Términos y condiciones (S07): texto completo con índice lateral y progreso de lectura.
+ * La aceptación en el registro se hace desde el resumen legal (ResumenLegal.vue).
  */
-import {ref, computed, watch, nextTick, onBeforeUnmount} from "vue";
+import {ref, watch, nextTick, onBeforeUnmount} from "vue";
 import {Icon} from "@iconify/vue";
-import {ACTUALIZADO, SECCIONES_TERMINOS as SECCIONES} from "../../views/Const.js";
+import {ACTUALIZADO, FIN_SCROLL_MS, SECCIONES_TERMINOS as SECCIONES} from "../../views/Const.js";
+import {useProgresoLectura} from "../../../../composables/useProgresoLectura.js";
+import {useBloqueoScroll} from "../../../../composables/useBloqueoScroll.js";
 
 const visible = defineModel({type: Boolean, required: true});
-defineProps({
-  // Muestra "Ahora no" / "Acepto" (registro). Sin esto solo hay "Cerrar" (pie de página)
-  conAceptar: {type: Boolean, default: false},
-});
-const emit = defineEmits(["aceptar"]);
 
 const cuerpo = ref(null);
 const modal = ref(null);
-const progreso = ref(0);
+const indice = ref(null);
+const {progreso, actualizarProgreso, reiniciarProgreso} = useProgresoLectura(cuerpo);
 const seccionActiva = ref(SECCIONES[0].id);
 let scrollPorClickTimer = null;
+useBloqueoScroll(visible);
 
-const leidoCompleto = computed(() => progreso.value >= 98);
+// Al abrir: foco en el modal y progreso calculado
+watch(visible, async (abierto) => {
+  if (!abierto) return;
+  reiniciarProgreso();
+  await nextTick();
+  modal.value?.focus();
+  alDesplazar();
+});
+
+// El índice acompaña la lectura: la sección activa se mantiene centrada a la vista en la columna lateral
+watch(seccionActiva, async () => {
+  await nextTick();
+  const nav = indice.value;
+  const item = nav?.querySelector(".menu-item.is-on");
+  if (!item) return;
+  nav.scrollTo({top: item.offsetTop - (nav.clientHeight - item.offsetHeight) / 2, behavior: "smooth"});
+});
 
 function liberarScrollManual() {
   if (scrollPorClickTimer) {
@@ -30,23 +44,41 @@ function liberarScrollManual() {
   }
 }
 
-function actualizarProgreso() {
-  const el = cuerpo.value;
-  if (!el) return;
+// Bloquea el scroll spy hasta que pase FIN_SCROLL_MS sin eventos de scroll (fin del desplazamiento suave)
+function bloquearRecalculo() {
+  clearTimeout(scrollPorClickTimer);
+  scrollPorClickTimer = setTimeout(() => {
+    scrollPorClickTimer = null;
+  }, FIN_SCROLL_MS);
+}
 
+// .legal-body es position: relative, así que offsetTop de cada sección ya es relativo al cuerpo
+function seccionEnLectura(el) {
   const recorrido = el.scrollHeight - el.clientHeight;
-  // Si todo cabe sin scroll, ya se leyó completo
-  progreso.value = recorrido <= 0 ? 100 : Math.min(100, Math.round((el.scrollTop / recorrido) * 100));
+  // La línea de lectura baja del borde superior al inferior de la vista según el avance:
+  // así las últimas secciones, que nunca llegan arriba, también se activan al final
+  const avance = recorrido > 0 ? el.scrollTop / recorrido : 1;
+  const lineaLectura = el.scrollTop + el.clientHeight * avance;
 
-  if (scrollPorClickTimer) return;
-
-  // La sección activa es la última cuyo inicio ya pasó la parte alta de la vista
   let activa = SECCIONES[0].id;
   for (const s of SECCIONES) {
     const nodo = el.querySelector(`#${s.id}`);
-    if (nodo && nodo.offsetTop - el.offsetTop <= el.scrollTop + 40) activa = s.id;
+    if (nodo && nodo.offsetTop <= lineaLectura) activa = s.id;
   }
-  seccionActiva.value = activa;
+  return activa;
+}
+
+function alDesplazar() {
+  actualizarProgreso();
+  const el = cuerpo.value;
+  if (!el) return;
+
+  // Mientras dura el desplazamiento por clic se respeta la sección elegida
+  if (scrollPorClickTimer) {
+    bloquearRecalculo();
+    return;
+  }
+  seccionActiva.value = seccionEnLectura(el);
 }
 
 function irASeccion(id) {
@@ -55,41 +87,19 @@ function irASeccion(id) {
   const nodo = el?.querySelector(`#${id}`);
   if (!nodo) return;
 
-  clearTimeout(scrollPorClickTimer);
-  scrollPorClickTimer = setTimeout(() => {
-    scrollPorClickTimer = null;
-  }, 500);
-
-  el.scrollTo({top: nodo.offsetTop - el.offsetTop, behavior: "smooth"});
+  bloquearRecalculo();
+  el.scrollTo({top: nodo.offsetTop, behavior: "smooth"});
 }
 
 function cerrar() {
   visible.value = false;
 }
 
-function aceptar() {
-  emit("aceptar");
-  cerrar();
-}
-
 function alTeclear(e) {
   if (e.key === "Escape") cerrar();
 }
 
-// Al abrir: foco en el modal, sin scroll de fondo y progreso calculado
-watch(visible, async (abierto) => {
-  document.body.style.overflow = abierto ? "hidden" : "";
-  if (!abierto) return;
-  progreso.value = 0;
-  await nextTick();
-  modal.value?.focus();
-  actualizarProgreso();
-});
-
-onBeforeUnmount(() => {
-  liberarScrollManual();
-  document.body.style.overflow = "";
-});
+onBeforeUnmount(liberarScrollManual);
 </script>
 
 <template>
@@ -98,7 +108,7 @@ onBeforeUnmount(() => {
       <div class="overlay" @click.self="cerrar" @keydown="alTeclear">
         <div
           ref="modal"
-          class="modal wide"
+          class="modal wide modal-legal"
           role="dialog"
           aria-modal="true"
           aria-labelledby="terminos-titulo"
@@ -109,7 +119,7 @@ onBeforeUnmount(() => {
             <div class="ico brand"><Icon icon="ion:document-text-outline" :width="22" :height="22" /></div>
             <div class="grow">
               <h2 id="terminos-titulo" class="t-h2">Términos y condiciones</h2>
-              <p class="t-sm muted">Última actualización: {{ ACTUALIZADO }}</p>
+              <p class="muted">Última actualización: {{ ACTUALIZADO }}</p>
             </div>
             <button type="button" class="x" aria-label="Cerrar" @click="cerrar">
               <Icon icon="ion:close-outline" :width="20" :height="20" />
@@ -128,7 +138,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="legal-grid">
-            <nav class="legal-nav" aria-label="Índice">
+            <nav ref="indice" class="legal-nav" aria-label="Índice">
               <div class="t-over" style="padding: 0 12px 8px">Contenido</div>
               <button
                 v-for="s in SECCIONES"
@@ -148,31 +158,19 @@ onBeforeUnmount(() => {
               class="legal-body"
               @wheel.passive="liberarScrollManual"
               @touchmove.passive="liberarScrollManual"
-              @scroll.passive="actualizarProgreso"
+              @scroll.passive="alDesplazar"
             >
               <section v-for="s in SECCIONES" :id="s.id" :key="s.id" class="col gap-2" :class="{'legal-activa': seccionActiva === s.id}">
                 <h3 class="t-h3">{{ s.titulo }}</h3>
                 <p class="muted">{{ s.resumen }}</p>
-                <p class="t-sm muted">[TEXTO LEGAL COMPLETO DE LA SECCIÓN {{ s.id.slice(1) }}]</p>
+                <p v-for="(linea, k) in s.lineas" :key="k" class="muted">{{ linea }}</p>
               </section>
             </div>
           </div>
 
           <div class="modal-f" style="align-items: center; margin-top: 0">
-            <template v-if="conAceptar">
-              <span class="t-xs muted grow row gap-1">
-                <Icon :icon="leidoCompleto ? 'ion:checkmark-circle-outline' : 'ion:arrow-down-outline'" :width="14" :height="14" />
-                {{ leidoCompleto ? "Listo, ya puedes aceptar" : `Sigue bajando para activar “Acepto” · ${progreso} % leído` }}
-              </span>
-              <button type="button" class="btn ghost" @click="cerrar">Ahora no</button>
-              <button type="button" class="btn primary" :disabled="!leidoCompleto" @click="aceptar">
-                <Icon icon="ion:checkmark-outline" :width="18" :height="18" />Acepto
-              </button>
-            </template>
-            <template v-else>
-              <span class="grow"></span>
-              <button type="button" class="btn primary" @click="cerrar">Cerrar</button>
-            </template>
+            <span class="grow"></span>
+            <button type="button" class="btn primary" @click="cerrar">Cerrar</button>
           </div>
         </div>
       </div>
@@ -187,7 +185,9 @@ onBeforeUnmount(() => {
   min-height: 0;
   flex: 1;
 }
+/* position: relative para que offsetTop de cada ítem sea relativo al índice */
 .legal-nav {
+  position: relative;
   padding: 20px 16px;
   border-right: 1px solid var(--line);
   display: flex;
@@ -210,17 +210,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 18px;
 }
+/* Relleno fijo en todas las secciones: resaltar una no cambia la altura del contenido ni mueve el scroll */
 .legal-body section {
-  padding: 0;
-  transition:
-    background var(--dur-base),
-    padding var(--dur-base);
-}
-/* La sección que se está leyendo se resalta con un fondo suave */
-.legal-body section.legal-activa {
   padding: 16px;
   margin: 0 -16px;
   border-radius: 14px;
+  transition: background var(--dur-base);
+}
+/* La sección que se está leyendo se resalta con un fondo suave */
+.legal-body section.legal-activa {
   background: var(--brand-tint);
 }
 

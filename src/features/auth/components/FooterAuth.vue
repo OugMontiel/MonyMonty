@@ -1,10 +1,16 @@
 <script setup>
-import {computed, ref} from "vue";
+import {ref} from "vue";
+import {DateTime} from "luxon";
 
 import TerminosCondicionesDrawer from "./modales/terminosCondiciones.vue";
 import PoliticaPrivacidadDrawer from "./modales/politicaPrivacidad.vue";
 
-const currentYear = computed(() => new Date().getFullYear());
+defineProps({
+  // En el registro los enlaces legales ya están junto a la casilla de aceptación
+  conEnlacesLegales: {type: Boolean, default: true},
+});
+
+const anioActual = DateTime.now().year;
 
 // Los textos legales completos viven en estos dos paneles; se abren desde el pie
 const showCondiciones = ref(false);
@@ -13,11 +19,13 @@ const showPrivacidad = ref(false);
 
 <template>
   <footer class="t-xs muted row gap-4" style="flex-wrap: wrap">
-    <button type="button" class="footer-link" @click="showCondiciones = true">Términos</button>
-    <button type="button" class="footer-link" @click="showPrivacidad = true">Privacidad</button>
-    <span>&copy; {{ currentYear }} MonyMonty</span>
-    <TerminosCondicionesDrawer v-model="showCondiciones" />
-    <PoliticaPrivacidadDrawer v-model="showPrivacidad" />
+    <template v-if="conEnlacesLegales">
+      <button type="button" class="footer-link" @click="showCondiciones = true">Términos</button>
+      <button type="button" class="footer-link" @click="showPrivacidad = true">Privacidad</button>
+      <TerminosCondicionesDrawer v-model="showCondiciones" />
+      <PoliticaPrivacidadDrawer v-model="showPrivacidad" />
+    </template>
+    <span>&copy; {{ anioActual }} MonyMonty</span>
   </footer>
 </template>
 
