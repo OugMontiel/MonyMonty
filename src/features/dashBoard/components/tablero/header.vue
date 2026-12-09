@@ -23,6 +23,7 @@ const storeData = dataDashBoardStore();
 const isLoading = ref(false);
 const isUserMenuOpen = ref(false);
 const isMovimientoModalOpen = ref(false);
+const conScroll = ref(false);
 
 const displayName = computed(() => {
   if (!usuario.value) return "";
@@ -63,7 +64,12 @@ const handleMenuAction = (action) => {
 const onBuscarShortcut = (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
   event.preventDefault();
-  handleMenuAction("Buscar");
+  handleMenuAction(HEADER_COPY.BUSCAR);
+};
+
+// La barra cambia de fondo en cuanto la página deja de estar arriba del todo
+const alDesplazar = () => {
+  conScroll.value = window.scrollY > 0;
 };
 
 // logout() limpia la sesión y redirige al Login
@@ -74,6 +80,8 @@ const handleLogout = async () => {
 
 onMounted(async () => {
   window.addEventListener("keydown", onBuscarShortcut);
+  window.addEventListener("scroll", alDesplazar, {passive: true});
+  alDesplazar();
 
   // Recargar el perfil para no reutilizar datos de una sesión anterior.
   usuario.value = null;
@@ -105,14 +113,15 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onBuscarShortcut);
+  window.removeEventListener("scroll", alDesplazar);
 });
 </script>
 
 <template>
   <!-- display: contents mantiene el sticky del header sin crear una caja extra -->
-  <div class="tema topbar-scope" data-theme="light">
-    <header class="barra-superior">
-      <button type="button" class="btn icon ghost" aria-label="Abrir menú lateral" @click="$emit('toggle-menu')">
+  <div class="tema header-scope" data-theme="light">
+    <header class="barra-superior" :class="{'is-scrolled': conScroll}">
+      <button type="button" class="btn icon ghost" :aria-label="HEADER_COPY.ARIA_MENU_LATERAL" @click="$emit('toggle-menu')">
         <Icon icon="ion:menu-outline" :width="22" :height="22" />
       </button>
 
@@ -123,82 +132,88 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Búsqueda -->
-      <button type="button" class="btn buscar" aria-keyshortcuts="Control+K" @click="handleMenuAction('Buscar')">
+      <button
+        type="button"
+        class="btn header-buscar"
+        :aria-label="HEADER_COPY.BUSCAR"
+        aria-keyshortcuts="Control+K"
+        @click="handleMenuAction(HEADER_COPY.BUSCAR)"
+      >
         <Icon icon="ion:search-outline" :width="18" :height="18" />
-        <span class="grow buscar-texto">Buscar…</span>
+        <span class="grow header-buscar-texto">{{ HEADER_COPY.BUSCAR_PLACEHOLDER }}</span>
         <span class="kbd">Ctrl</span>
         <span class="kbd">K</span>
       </button>
 
       <!-- Notificaciones -->
-      <button type="button" class="btn icon" aria-label="Notificaciones" @click="handleMenuAction('Notificaciones')">
+      <button type="button" class="btn icon" :aria-label="HEADER_COPY.NOTIFICACIONES" @click="handleMenuAction(HEADER_COPY.NOTIFICACIONES)">
         <Icon icon="ion:notifications-outline" :width="20" :height="20" />
       </button>
 
       <button type="button" class="btn primary" @click="isMovimientoModalOpen = true">
         <Icon icon="ion:add-outline" :width="20" :height="20" />
-        Nuevo
+        {{ HEADER_COPY.NUEVO_MOVIMIENTO }}
       </button>
 
       <!-- Usuario -->
       <div v-if="isLoading" class="row gap-3">
         <Skeleton shape="circle" size="2rem" />
-        <Skeleton width="7rem" height="0.85rem" class="topuser-skel-texto" />
+        <Skeleton width="7rem" height="0.85rem" class="header-user-skel-texto" />
       </div>
 
-      <div v-else class="topuser-wrap" @keydown.esc="closeUserMenu">
+      <div v-else class="header-user-wrap" @keydown.esc="closeUserMenu">
         <button
           type="button"
-          class="topuser"
+          class="header-user"
           :class="{'is-on': isUserMenuOpen}"
           aria-haspopup="menu"
           :aria-expanded="isUserMenuOpen"
-          :aria-label="`Menú de usuario, ${displayName}`"
+          :aria-label="HEADER_COPY.ariaMenuUsuario(displayName)"
           @click="toggleUserMenu"
         >
-          <span class="avatar topuser-avatar">{{ iniciales }}</span>
-          <span class="topuser-name">{{ displayName }}</span>
-          <Icon icon="ion:chevron-down-outline" :width="16" :height="16" class="topuser-chev" />
+          <span class="avatar header-user-avatar">{{ iniciales }}</span>
+          <span class="t-label header-user-name">{{ displayName }}</span>
+          <Icon icon="ion:chevron-down-outline" :width="16" :height="16" class="header-user-chev" />
         </button>
 
         <template v-if="isUserMenuOpen">
-          <div class="usermenu-scrim" @click="closeUserMenu"></div>
-          <div class="usermenu" role="menu" aria-label="Cuenta">
-            <div class="usermenu-hero">
-              <span class="avatar usermenu-avatar">{{ iniciales }}</span>
+          <div class="header-menu-scrim" @click="closeUserMenu"></div>
+          <div class="header-menu" role="menu" :aria-label="HEADER_COPY.ARIA_MENU_CUENTA">
+            <div class="header-menu-hero">
+              <span class="avatar header-menu-avatar">{{ iniciales }}</span>
               <div class="grow">
-                <b class="ellipsis usermenu-name">{{ displayName }}</b>
-                <span v-if="usuario?.email" class="t-xs muted ellipsis usermenu-mail">{{ usuario.email }}</span>
+                <b class="t-h3 ellipsis header-menu-name">{{ displayName }}</b>
+                <span v-if="usuario?.email" class="t-xs muted ellipsis header-menu-mail">{{ usuario.email }}</span>
               </div>
             </div>
 
-            <div class="usermenu-plan">
+            <div class="header-menu-plan">
               <span class="badge brand">{{ planLabel }}</span>
-              <span class="t-sm muted">Tu plan actual</span>
+              <span class="t-sm muted">{{ HEADER_COPY.PLAN_ACTUAL }}</span>
             </div>
 
-            <div class="usermenu-body">
+            <div class="header-menu-body">
               <button
                 v-for="(item, index) in USER_MENU_ITEMS"
                 :key="item.id"
                 type="button"
-                class="menu-item usermenu-item"
+                class="menu-item header-menu-item"
                 role="menuitem"
                 :style="{'--i': index}"
                 @click="handleMenuAction(item.title)"
               >
-                <Icon :icon="item.icon" :width="18" :height="18" class="usermenu-ico" />
+                <Icon :icon="item.icon" :width="18" :height="18" class="header-menu-ico" />
                 <span class="grow">
                   {{ item.title }}
-                  <span class="usermenu-sub">{{ item.subtitle }}</span>
+                  <span class="t-xs muted header-menu-sub">{{ item.subtitle }}</span>
                 </span>
               </button>
 
-              <div class="usermenu-sep"></div>
+              <div class="divider header-menu-sep" role="separator"></div>
 
-              <button type="button" class="menu-item usermenu-item danger" role="menuitem" @click="handleLogout">
+              <button type="button" class="menu-item header-menu-item danger" role="menuitem" @click="handleLogout">
                 <Icon icon="ion:log-out-outline" :width="18" :height="18" />
-                <span class="grow">Cerrar sesión</span>
+                <span class="grow">{{ HEADER_COPY.CERRAR_SESION }}</span>
               </button>
             </div>
           </div>
@@ -211,88 +226,87 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.topbar-scope {
+.header-scope {
   display: contents;
 }
 
 /* Botón de búsqueda */
-.buscar {
+.header-buscar {
   width: 220px;
   justify-content: flex-start;
   color: var(--ink-muted);
-  font-weight: 600;
 }
 
-.buscar-texto {
+.header-buscar-texto {
   text-align: left;
 }
 
 /* Botón de usuario */
-.topuser-wrap {
+.header-user-wrap {
   position: relative;
   flex: none;
 }
 
-.topuser {
+.header-user {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   height: 44px;
-  padding: 0 12px 0 6px;
+  padding: 0 var(--space-3) 0 var(--space-1);
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
   cursor: pointer;
   transition:
     background var(--dur-fast),
+    border-color var(--dur-fast),
     box-shadow var(--dur-base),
     transform var(--dur-base) var(--ease-spring);
 }
 
-.topuser:hover {
+.header-user:hover {
   background: var(--surface-2);
   box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
 
-.topuser.is-on {
+.header-user.is-on {
   background: var(--surface-2);
-  box-shadow: 0 0 0 3px var(--brand-tint);
+  border-color: var(--brand);
+  box-shadow: var(--shadow-sm);
 }
 
-.topuser:focus-visible {
+.header-user:focus-visible {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;
 }
 
-.topuser-avatar {
+.header-user-avatar {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: var(--typography-text-label-font-size);
 }
 
-.topuser-chev {
+.header-user-chev {
   color: var(--ink-muted);
   transition: transform var(--dur-base) var(--ease-spring);
 }
 
-.topuser.is-on .topuser-chev {
+.header-user.is-on .header-user-chev {
   transform: rotate(180deg);
 }
 
 /* Menú desplegable */
-.usermenu-scrim {
+.header-menu-scrim {
   position: fixed;
   inset: 0;
   z-index: 40;
 }
 
-.usermenu {
+.header-menu {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + var(--space-2));
   right: 0;
   z-index: 41;
   width: 320px;
@@ -305,121 +319,105 @@ onBeforeUnmount(() => {
   animation: pop-in var(--dur-base) var(--ease-out) both;
 }
 
-.usermenu-hero {
+.header-menu-hero {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 18px 16px 16px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   background: linear-gradient(135deg, var(--brand-tint), color-mix(in srgb, var(--balance-tint) 70%, var(--surface)));
 }
 
-.usermenu-avatar {
+.header-menu-avatar {
   width: 52px;
   height: 52px;
-  font-size: 17px;
-  box-shadow: 0 0 0 3px var(--surface);
+  font-size: var(--typography-title-h3-font-size);
 }
 
-.usermenu-name {
-  display: block;
-  font-size: 16px;
-}
-
-.usermenu-mail {
+.header-menu-name,
+.header-menu-mail,
+.header-menu-sub {
   display: block;
 }
 
-.usermenu-plan {
+.header-menu-plan {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 10px 10px 2px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
-.usermenu-body {
-  padding: 4px 8px 8px;
+.header-menu-body {
+  padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
-.usermenu-item {
+.header-menu-item {
   width: 100%;
   border: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
   animation: pop-in var(--dur-base) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 30ms);
+  /* Escalonado de entrada: un cuarto de --dur-fast por ítem */
+  animation-delay: calc(var(--i, 0) * var(--dur-fast) / 4);
 }
 
-.usermenu-item:focus-visible {
+.header-menu-item:focus-visible {
   outline: 2px solid var(--brand-strong);
   outline-offset: -2px;
 }
 
-.usermenu-ico {
+.header-menu-ico {
   color: var(--ink-muted);
 }
 
-.usermenu-sub {
-  display: block;
-  margin-top: 1px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
-
-.usermenu-item.danger {
+.header-menu-item.danger {
   color: var(--expense);
 }
 
-.usermenu-sep {
-  height: 1px;
-  margin: 6px 4px;
-  background: var(--line);
+/* .divider trae margen vertical de sección; dentro del menú va más compacto */
+.header-menu-sep {
+  flex: none;
+  margin: var(--space-1);
 }
 
-@media (max-width: 1100px) {
-  .topuser-name,
-  .topuser-skel-texto {
+/* LAY-1 · ≤ 1200px: escritorio compacto, el botón de usuario y la búsqueda quedan solo con icono */
+@media (max-width: 1200px) {
+  .header-user-name,
+  .header-user-skel-texto {
     display: none;
   }
 
-  .topuser {
-    padding-right: 8px;
+  .header-user {
+    padding-right: var(--space-2);
   }
 
-  .buscar {
+  .header-buscar {
     width: auto;
   }
 
-  .buscar-texto,
-  .buscar .kbd {
+  .header-buscar-texto,
+  .header-buscar .kbd {
     display: none;
   }
 }
 
-@media (max-width: 400px) {
-  .topuser {
+/* LAY-1 · ≤ 720px: móvil. El botón conserva 44 px de alto (ACC-5) */
+@media (max-width: 720px) {
+  .header-user {
     gap: 0;
-    height: 36px;
-    padding: 0 3px;
+    padding: 0 var(--space-1);
   }
 
-  .topuser-avatar {
-    width: 28px;
-    height: 28px;
-    font-size: 11px;
-  }
-
-  .topuser-chev {
+  .header-user-chev {
     display: none;
   }
 
   /* El menú no puede ser más ancho que la pantalla */
-  .usermenu {
-    width: calc(100vw - 24px);
+  .header-menu {
+    width: calc(100vw - 2 * var(--space-3));
     max-width: 320px;
   }
 }

@@ -7,7 +7,7 @@ export const PERIOD_FILTERS = {
   ANO: "ano",
 };
 
-export const CARD_PERIOD_DESCRIPTIONS = {
+const CARD_PERIOD_DESCRIPTIONS = {
   [PERIOD_FILTERS.DIA]: {
     label: "Hoy",
     description: "Acumulado del día",
@@ -70,6 +70,15 @@ export const HEADER_TOAST_LIFE = {
 };
 
 export const HEADER_COPY = {
+  ARIA_MENU_LATERAL: "Abrir menú lateral",
+  BUSCAR: "Buscar",
+  BUSCAR_PLACEHOLDER: "Buscar…",
+  NOTIFICACIONES: "Notificaciones",
+  NUEVO_MOVIMIENTO: "Nuevo movimiento",
+  ariaMenuUsuario: (nombre) => `Menú de usuario, ${nombre}`,
+  ARIA_MENU_CUENTA: "Cuenta",
+  PLAN_ACTUAL: "Tu plan actual",
+  CERRAR_SESION: "Cerrar sesión",
   PLAN_FALLBACK: "Plan sin asignar",
   PROXIMAMENTE_SUMMARY: "Próximamente",
   proximamenteDetail: (accion) => `"${accion}" llegará muy pronto. Estamos preparándolo para ti.`,
