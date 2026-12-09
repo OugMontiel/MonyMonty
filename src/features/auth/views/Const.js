@@ -20,7 +20,7 @@ export const PARAM_LEGAL = {
 
 // Constantes de Política de Privacidad (politicaPrivacidad.vue)
 // Pendiente de definir por el responsable del tratamiento (igual que en la política anterior)
-const CORREO_PRIVACIDAD = "[privacidad@tuapp.com]";
+export const CORREO_PRIVACIDAD = "[privacidad@tuapp.com]";
 
 export const RESUMEN_PRIVACIDAD = [
   {

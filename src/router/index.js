@@ -78,7 +78,7 @@ const router = createRouter({
 });
 
 // Guard de navegación optimizado
-router.beforeEach((to) => {
+router.beforeEach(async (to, from) => {
   const authStore = useAuthStore();
 
   // Verificar si la ruta necesita autenticación (por defeczto sí)
