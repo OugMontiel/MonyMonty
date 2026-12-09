@@ -7,8 +7,8 @@ import {PANTALLA_NO_COMPATIBLE} from "./PantallaNoCompatibleConstants.js";
 <template>
   <section class="tema pantalla-no-compatible" data-theme="light" role="alert">
     <Icon :icon="PANTALLA_NO_COMPATIBLE.ICONO" :width="32" :height="32" class="pantalla-no-compatible-icono" />
-    <h1 class="pantalla-no-compatible-titulo">{{ PANTALLA_NO_COMPATIBLE.TITULO }}</h1>
-    <p class="pantalla-no-compatible-texto">{{ PANTALLA_NO_COMPATIBLE.TEXTO }}</p>
+    <h2 class="t-h3 pantalla-no-compatible-titulo">{{ PANTALLA_NO_COMPATIBLE.TITULO }}</h2>
+    <p class="t-xs muted pantalla-no-compatible-texto">{{ PANTALLA_NO_COMPATIBLE.TEXTO }}</p>
   </section>
 </template>
 
@@ -32,8 +32,8 @@ import {PANTALLA_NO_COMPATIBLE} from "./PantallaNoCompatibleConstants.js";
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 16px;
+    gap: var(--space-2);
+    padding: var(--space-4);
     background: var(--bg);
     color: var(--ink);
     text-align: center;
@@ -43,18 +43,9 @@ import {PANTALLA_NO_COMPATIBLE} from "./PantallaNoCompatibleConstants.js";
     color: var(--brand-strong);
   }
 
-  .pantalla-no-compatible-titulo {
-    margin: 0;
-    font-size: 15px;
-    line-height: 20px;
-    font-weight: 800;
-  }
-
+  .pantalla-no-compatible-titulo,
   .pantalla-no-compatible-texto {
     margin: 0;
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--ink-muted);
   }
 }
 </style>
