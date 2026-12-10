@@ -48,6 +48,9 @@ export function periodoDelRango(inicioJS, finJS) {
   return {inicio, fin, unidad};
 }
 
+/** El rango está completo y en orden: con el DatePicker a medio elegir, `fin` llega null (fecha inválida) */
+export const esRangoValido = ({inicio, fin}) => inicio.isValid && fin.isValid && inicio <= fin;
+
 /** El periodo inmediatamente anterior y de igual tamaño: la semana, el mes o el año previos */
 export function rangoAnterior({inicio, fin, unidad}) {
   if (unidad) {

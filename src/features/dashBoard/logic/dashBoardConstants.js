@@ -113,3 +113,9 @@ export const KPI_COPY = {
   PESO_SIN_COMPARACION: "Aún no hay gastos del periodo anterior para comparar.",
   SIN_DATO: "—",
 };
+
+// ─── Aviso de error de carga del tablero ────────────────────────────────────
+export const TABLERO_ERROR_COPY = {
+  CARGA: "No pudimos cargar todo tu tablero. Revisa tu conexión e inténtalo de nuevo.",
+  REINTENTAR: "Reintentar",
+};

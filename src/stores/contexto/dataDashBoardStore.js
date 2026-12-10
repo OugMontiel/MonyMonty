@@ -2,7 +2,8 @@ import {defineStore} from "pinia";
 import {dataMovimientos} from "@/features/dashBoard/logic/movimientos";
 import {useLoadingStore} from "./loadingStore";
 import {useDashboardFilters} from "./filterStore";
-import {periodoDelRango, rangoAnterior} from "@/features/dashBoard/logic/kpisTablero";
+import {periodoDelRango, rangoAnterior, esRangoValido} from "@/features/dashBoard/logic/kpisTablero";
+import {TABLERO_ERROR_COPY} from "@/features/dashBoard/logic/dashBoardConstants";
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 const defaultState = () => ({
@@ -34,6 +35,18 @@ const defaultState = () => ({
 // `data.data` de una respuesta de Promise.allSettled; undefined si falló o no se pidió
 const datosDe = (resultado) => (resultado.status === "fulfilled" ? resultado.value?.data?.data : undefined);
 
+/**
+ * Filtro de fechas del periodo anterior, en fechas JS para la API (la conversión desde Luxon ocurre aquí).
+ * null si el rango actual no es válido: con fechas nulas el backend no filtraría por fecha y la
+ * "comparación" sería contra todo el historial.
+ */
+function filtroPeriodoAnterior(inicioJS, finJS) {
+  const periodo = periodoDelRango(inicioJS, finJS);
+  if (!esRangoValido(periodo)) return null;
+  const [inicioPrevio, finPrevio] = rangoAnterior(periodo);
+  return {fechaInicio: inicioPrevio.toJSDate(), fechaFin: finPrevio.toJSDate()};
+}
+
 export const dataDashBoardStore = defineStore("dataDashBoardStore", {
   // ── State ──────────────────────────────────────────────────────
   state: () => defaultState(),
@@ -50,9 +63,7 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       const filterStore = useDashboardFilters();
       const {cars} = dataMovimientos();
 
-      // La API recibe fechas JS: la conversión desde Luxon ocurre aquí
-      const [inicioPrevio, finPrevio] = rangoAnterior(periodoDelRango(filterStore.fechaInicio, filterStore.fechaFin));
-      const anterior = {fechaInicio: inicioPrevio.toJSDate(), fechaFin: finPrevio.toJSDate()};
+      const anterior = filtroPeriodoAnterior(filterStore.fechaInicio, filterStore.fechaFin);
       const conCategorias = filterStore.categorias.length > 0;
 
       loadingStore.start("dashboardCards");
@@ -61,7 +72,7 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
         // muestran sus cifras sin insignia de variación ni peso de categoría
         const [actual, previo, sinCategorias] = await Promise.allSettled([
           cars(),
-          cars(anterior),
+          anterior ? cars(anterior) : null,
           conCategorias ? cars({categorias: undefined}) : null,
         ]);
         if (actual.status === "rejected") throw actual.reason;
@@ -79,9 +90,12 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       const {rankingCategorias} = dataMovimientos();
 
       loadingStore.start("categorias");
-      const data = await rankingCategorias();
-      this.dataDashBoard.rankingCategorias = data.data.data;
-      loadingStore.stop("categorias");
+      try {
+        const data = await rankingCategorias();
+        this.dataDashBoard.rankingCategorias = data.data.data;
+      } finally {
+        loadingStore.stop("categorias");
+      }
     },
 
     async fetchListaMovimientos() {
@@ -89,12 +103,15 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       const {getAllMovimientos} = dataMovimientos();
 
       loadingStore.start("dashboardMovimientos");
-      const data = await getAllMovimientos(this.pagination.listaMovimientos.page, this.pagination.listaMovimientos.limit, {
-        tipo: "STANDARD",
-      });
-      this.dataDashBoard.listaMovimientos = data.data.data.data;
-      this.pagination.listaMovimientos.totalData = data.data.data.total;
-      loadingStore.stop("dashboardMovimientos");
+      try {
+        const data = await getAllMovimientos(this.pagination.listaMovimientos.page, this.pagination.listaMovimientos.limit, {
+          tipo: "STANDARD",
+        });
+        this.dataDashBoard.listaMovimientos = data.data.data.data;
+        this.pagination.listaMovimientos.totalData = data.data.data.total;
+      } finally {
+        loadingStore.stop("dashboardMovimientos");
+      }
     },
 
     async fetchListaTransacciones() {
@@ -102,20 +119,24 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       const {getAllMovimientos} = dataMovimientos();
 
       loadingStore.start("dashboardTransferencias");
-      const data = await getAllMovimientos(this.pagination.listaTransacciones.page, this.pagination.listaTransacciones.limit, {
-        tipo: "TRANSFERENCIA",
-      });
-      this.dataDashBoard.listaTransacciones = data.data.data.data;
-      this.pagination.listaTransacciones.totalData = data.data.data.total;
-      loadingStore.stop("dashboardTransferencias");
+      try {
+        const data = await getAllMovimientos(this.pagination.listaTransacciones.page, this.pagination.listaTransacciones.limit, {
+          tipo: "TRANSFERENCIA",
+        });
+        this.dataDashBoard.listaTransacciones = data.data.data.data;
+        this.pagination.listaTransacciones.totalData = data.data.data.total;
+      } finally {
+        loadingStore.stop("dashboardTransferencias");
+      }
     },
 
     async fetchAll() {
       this.error = null;
       try {
         await Promise.all([this.fetchCards(), this.fetchRankingCategorias(), this.fetchListaMovimientos(), this.fetchListaTransacciones()]);
-      } catch (err) {
-        this.error = err.message ?? "Error al cargar movimientos";
+      } catch {
+        // Mensaje para la persona, no el texto técnico de axios (TXT-4)
+        this.error = TABLERO_ERROR_COPY.CARGA;
       }
     },
 
