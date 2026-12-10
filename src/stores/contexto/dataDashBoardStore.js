@@ -6,6 +6,7 @@ import {periodoDelRango, rangoAnterior} from "@/features/dashBoard/logic/kpisTab
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 const defaultState = () => ({
+  error: null,
   dataDashBoard: {
     cards: [],
     // Mismos totales del periodo anterior, para la comparación de las tarjetas
@@ -30,6 +31,9 @@ const defaultState = () => ({
   },
 });
 
+// `data.data` de una respuesta de Promise.allSettled; undefined si falló o no se pidió
+const datosDe = (resultado) => (resultado.status === "fulfilled" ? resultado.value?.data?.data : undefined);
+
 export const dataDashBoardStore = defineStore("dataDashBoardStore", {
   // ── State ──────────────────────────────────────────────────────
   state: () => defaultState(),
@@ -53,14 +57,18 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
 
       loadingStore.start("dashboardCards");
       try {
-        const [actual, previo, sinCategorias] = await Promise.all([
+        // Solo el periodo actual es imprescindible: si fallan las comparaciones, las tarjetas
+        // muestran sus cifras sin insignia de variación ni peso de categoría
+        const [actual, previo, sinCategorias] = await Promise.allSettled([
           cars(),
           cars(anterior),
           conCategorias ? cars({categorias: undefined}) : null,
         ]);
-        this.dataDashBoard.cards = actual.data.data;
-        this.dataDashBoard.cardsAnterior = previo.data.data;
-        this.dataDashBoard.gastoSinCategorias = sinCategorias?.data.data.totalEgresado ?? null;
+        if (actual.status === "rejected") throw actual.reason;
+
+        this.dataDashBoard.cards = datosDe(actual) ?? {};
+        this.dataDashBoard.cardsAnterior = datosDe(previo) ?? {};
+        this.dataDashBoard.gastoSinCategorias = datosDe(sinCategorias)?.totalEgresado ?? null;
       } finally {
         loadingStore.stop("dashboardCards");
       }
@@ -103,6 +111,7 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
     },
 
     async fetchAll() {
+      this.error = null;
       try {
         await Promise.all([this.fetchCards(), this.fetchRankingCategorias(), this.fetchListaMovimientos(), this.fetchListaTransacciones()]);
       } catch (err) {

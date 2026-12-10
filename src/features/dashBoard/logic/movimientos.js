@@ -10,13 +10,10 @@ export function dataMovimientos() {
     // Merge params from store
     const body = {...filterStore.query, ...payload};
 
-    // lógica aquí
-    const res = await axios.post(`${API_URL}${endpoint}`, body, {
+    // axios rechaza las respuestas fuera de 2xx: cualquier respuesta que llega aquí es válida
+    return axios.post(`${API_URL}${endpoint}`, body, {
       withCredentials: true,
     });
-    if (res.status === 200) {
-      return {...res};
-    }
   };
   // `cambios` reemplaza parte de los filtros (otro rango de fechas, o categorias: undefined para quitarlas)
   const cars = (cambios = {}) => request("movimiento/dashboard", cambios);
