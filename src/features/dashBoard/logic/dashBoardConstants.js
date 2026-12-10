@@ -117,6 +117,10 @@ export const PERIODOS_TABLERO = [
 
 export const PERIODO_TABLERO_DEFECTO = PERIOD_FILTERS.MES;
 
+// Texto de un rango libre en el aviso de filtros: "3 nov – 15 dic"
+export const LOCALE_FILTROS = "es-CO";
+export const FORMATO_FECHA_FILTRO = "d LLL";
+
 // GET entidad solo entrega la etiqueta "TIPO - nombre - número"; el tipo decide icono y color
 export const CUENTA_VISUAL_POR_TIPO = {
   BANCO: {icono: "ion:business-outline", color: "var(--cat-sky)"},
@@ -142,6 +146,8 @@ export const PALETA_FILTROS = [
 export const FILTROS_TABLERO_COPY = {
   ARIA_BARRA: "Filtros del tablero",
   ARIA_PERIODO: "Periodo del tablero",
+  ARIA_FECHAS: "Rango de fechas del tablero",
+  RANGO_PLACEHOLDER: "Elige un rango",
   CUENTAS: {
     ICONO: "ion:wallet-outline",
     TODAS: "Todas las cuentas",

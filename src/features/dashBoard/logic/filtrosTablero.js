@@ -7,6 +7,8 @@ import {
   ICONO_CUENTA_DEFECTO,
   ICONO_CATEGORIA_DEFECTO,
   PALETA_FILTROS,
+  LOCALE_FILTROS,
+  FORMATO_FECHA_FILTRO,
 } from "./dashBoardConstants.js";
 
 const SEPARADOR_ETIQUETA = " - ";
@@ -21,6 +23,32 @@ const colorDePosicion = (indice) => PALETA_FILTROS[indice % PALETA_FILTROS.lengt
 export function rangoDelPeriodo(periodo, base = DateTime.now()) {
   const unidad = unidadDe(periodo);
   return [base.startOf(unidad), base.endOf(unidad)];
+}
+
+/**
+ * Rango del DatePicker (fechas JS) -> [inicio del primer día, fin del último], en orden.
+ * El fin va hasta las 23:59:59 para que entren los movimientos del último día. null si falta una fecha.
+ */
+export function rangoDesdeFechas(inicioJS, finJS) {
+  const inicio = DateTime.fromJSDate(inicioJS);
+  const fin = DateTime.fromJSDate(finJS);
+  if (!inicio.isValid || !fin.isValid) return null;
+  const [primero, ultimo] = inicio <= fin ? [inicio, fin] : [fin, inicio];
+  return [primero.startOf("day"), ultimo.endOf("day")];
+}
+
+const fechaCorta = (fechaJS) => DateTime.fromJSDate(fechaJS).setLocale(LOCALE_FILTROS).toFormat(FORMATO_FECHA_FILTRO).replace(".", "");
+
+/** Rango libre para leer en el aviso: "3 nov – 15 dic" */
+export const textoDeRango = (inicioJS, finJS) => `${fechaCorta(inicioJS)} – ${fechaCorta(finJS)}`;
+
+/** Semana, mes o año en curso que coincide exactamente con el rango; null si es un rango libre */
+export function periodoDeRango([inicio, fin], base = DateTime.now()) {
+  const coincide = PERIODOS_TABLERO.find(({id}) => {
+    const [inicioPeriodo, finPeriodo] = rangoDelPeriodo(id, base);
+    return +inicioPeriodo === +inicio && +finPeriodo === +fin;
+  });
+  return coincide?.id ?? null;
 }
 
 /** "BANCO - Bancolombia Ahorros - 6789" -> {tipo: "BANCO", nombre: "Bancolombia Ahorros"}; sin número, la etiqueta es el nombre */

@@ -1,6 +1,6 @@
 import {defineStore} from "pinia";
 
-import {rangoDelPeriodo} from "@/features/dashBoard/logic/filtrosTablero.js";
+import {rangoDelPeriodo, rangoDesdeFechas, periodoDeRango} from "@/features/dashBoard/logic/filtrosTablero.js";
 import {PERIODO_TABLERO_DEFECTO} from "@/features/dashBoard/logic/dashBoardConstants.js";
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
@@ -53,6 +53,17 @@ export const useDashboardFilters = defineStore("filter", {
     setPeriodo(periodo) {
       this.periodo = periodo;
       this.dateRange = rangeOf(periodo);
+    },
+
+    /**
+     * Rango completo elegido en el DatePicker (fechas JS). Semana, Mes o Año quedan marcados solo si el
+     * rango coincide con el periodo en curso; si no, ninguno. Sin las dos fechas no cambia nada.
+     */
+    setRango(inicioJS, finJS) {
+      const rango = rangoDesdeFechas(inicioJS, finJS);
+      if (!rango) return;
+      this.periodo = periodoDeRango(rango);
+      this.dateRange = rango.map((fecha) => fecha.toJSDate());
     },
 
     /** Quita los filtros de cuentas y categorías, sin cambiar el periodo */

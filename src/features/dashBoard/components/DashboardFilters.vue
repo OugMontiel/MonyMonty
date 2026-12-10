@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onMounted, watch} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import {Icon} from "@iconify/vue";
 
 import FiltroDesplegable from "./FiltroDesplegable.vue";
@@ -8,7 +8,7 @@ import {useDashboardFilters} from "../../../stores/contexto/filterStore";
 import {dataDashBoardStore} from "../../../stores/contexto/dataDashBoardStore";
 import {useMovimientoOptions} from "../../../features/movimientos/logic/OptionsMovimiento";
 
-import {opcionDeCuenta, opcionDeCategoria} from "../logic/filtrosTablero.js";
+import {opcionDeCuenta, opcionDeCategoria, textoDeRango} from "../logic/filtrosTablero.js";
 import {PERIODOS_TABLERO, FILTROS_TABLERO_COPY} from "../logic/dashBoardConstants.js";
 
 // Store & Options
@@ -16,15 +16,14 @@ const filterStore = useDashboardFilters();
 const storeData = dataDashBoardStore();
 const {entidades, categorias, fetchOptions} = useMovimientoOptions();
 
+// Lo que muestra el DatePicker: tras el primer clic queda [inicio, null] sin tocar los filtros
+const rangoEnEdicion = ref([...filterStore.dateRange]);
+
 const opcionesCuentas = computed(() => (entidades.value ?? []).map(opcionDeCuenta));
 const opcionesCategorias = computed(() => (categorias.value ?? []).map(opcionDeCategoria));
 
-const indicePeriodo = computed(() =>
-  Math.max(
-    0,
-    PERIODOS_TABLERO.findIndex((p) => p.id === filterStore.periodo)
-  )
-);
+// -1 con un rango libre: ningún botón del segmentado queda marcado
+const indicePeriodo = computed(() => PERIODOS_TABLERO.findIndex((p) => p.id === filterStore.periodo));
 
 const cuentasElegidas = computed({
   get: () => filterStore.cuentas,
@@ -44,17 +43,41 @@ const chips = computed(() => [
 
 const hayFiltros = computed(() => chips.value.length > 0);
 
-// "Nequi · Comida · mes"
-const textoViendo = computed(() => {
-  const periodo = PERIODOS_TABLERO[indicePeriodo.value].etiqueta.toLowerCase();
-  return [...chips.value.map((c) => c.nombre).filter(Boolean), periodo].join(" · ");
+// "mes" o, con un rango libre, "3 nov – 15 dic"
+const textoPeriodo = computed(() => {
+  const elegido = PERIODOS_TABLERO[indicePeriodo.value];
+  if (elegido) return elegido.etiqueta.toLowerCase();
+  return textoDeRango(filterStore.fechaInicio, filterStore.fechaFin);
 });
+
+// "Nequi · Comida · mes"
+const textoViendo = computed(() => [...chips.value.map((c) => c.nombre).filter(Boolean), textoPeriodo.value].join(" · "));
 
 // Los filtros se aplican al instante: cualquier cambio vuelve a pedir los datos del tablero
 watch(
   () => filterStore.query,
   () => storeData.fetchAll()
 );
+
+// Semana, Mes o Año cambian el rango: el DatePicker lo refleja
+watch(
+  () => filterStore.dateRange,
+  (rango) => {
+    rangoEnEdicion.value = [...rango];
+  }
+);
+
+// Solo un rango completo llega a los filtros: así nunca se pide la API con fechaFin vacía
+const cambiarRango = (valor) => {
+  rangoEnEdicion.value = valor;
+  const [inicio, fin] = valor ?? [];
+  if (inicio && fin) filterStore.setRango(inicio, fin);
+};
+
+// Si se cierra con el rango a medias, vuelve a mostrar el rango vigente
+const restaurarRango = () => {
+  rangoEnEdicion.value = [...filterStore.dateRange];
+};
 
 const quitarChip = ({grupo, id}) => {
   if (grupo === "cuentas") filterStore.setCuentas(filterStore.cuentas.filter((x) => x !== id));
@@ -67,12 +90,27 @@ onMounted(() => fetchOptions());
 <template>
   <div class="tema filtros-tablero" data-theme="light">
     <section class="filtros-barra rise" :aria-label="FILTROS_TABLERO_COPY.ARIA_BARRA">
+      <!-- Rango de fechas: siempre visible; Semana, Mes y Año lo actualizan -->
+      <DatePicker
+        :modelValue="rangoEnEdicion"
+        selectionMode="range"
+        :manualInput="false"
+        dateFormat="dd/mm/yy"
+        showIcon
+        :placeholder="FILTROS_TABLERO_COPY.RANGO_PLACEHOLDER"
+        :ariaLabel="FILTROS_TABLERO_COPY.ARIA_FECHAS"
+        class="filtros-rango"
+        @update:modelValue="cambiarRango"
+        @hide="restaurarRango"
+      />
+
       <!-- Periodo -->
       <div
         class="segmentado filtros-periodo"
+        :class="{'filtros-periodo-libre': indicePeriodo < 0}"
         role="group"
         :aria-label="FILTROS_TABLERO_COPY.ARIA_PERIODO"
-        :style="{'--n': PERIODOS_TABLERO.length, '--on': indicePeriodo}"
+        :style="{'--n': PERIODOS_TABLERO.length, '--on': Math.max(indicePeriodo, 0)}"
       >
         <i class="thumb"></i>
         <button
@@ -157,10 +195,21 @@ onMounted(() => fetchOptions());
   width: 250px;
 }
 
+/* "01/12/2026 - 31/12/2026" son 23 caracteres: el campo se mide en ch para que el rango quepa completo */
+.filtros-rango :deep(.p-datepicker-input) {
+  width: 26ch;
+  min-width: 0;
+}
+
 /* tema.css no ubica el indicador del segmentado: se calcula con --n (opciones) y --on (activa) */
 .filtros-periodo .thumb {
   left: calc(4px + (100% - 8px) / var(--n) * var(--on));
   width: calc((100% - 8px) / var(--n));
+}
+
+/* Rango libre: el indicador se oculta porque ningún periodo está activo */
+.filtros-periodo-libre .thumb {
+  opacity: 0;
 }
 
 .filtros-chips {
@@ -182,8 +231,15 @@ onMounted(() => fetchOptions());
 }
 
 @media (max-width: 720px) {
-  .filtros-periodo {
+  .filtros-periodo,
+  .filtros-rango {
     width: 100%;
+  }
+
+  /* En móvil el campo ocupa el ancho disponible junto al icono */
+  .filtros-rango :deep(.p-datepicker-input) {
+    flex: 1;
+    width: auto;
   }
 }
 
