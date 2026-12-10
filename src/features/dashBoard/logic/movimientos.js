@@ -3,6 +3,8 @@ import {useDashboardFilters} from "@/stores/contexto/filterStore";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+export const datosDe = (resultado) => (resultado?.status === "fulfilled" ? resultado.value?.data?.data : undefined);
+
 export function dataMovimientos() {
   const filterStore = useDashboardFilters();
 

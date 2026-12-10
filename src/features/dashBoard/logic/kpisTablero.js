@@ -61,6 +61,18 @@ export function rangoAnterior({inicio, fin, unidad}) {
   return [finPrevio.minus(fin.diff(inicio)), finPrevio];
 }
 
+/**
+ * Filtro de fechas del periodo anterior, en fechas JS para la API (la conversión desde Luxon ocurre aquí).
+ * null si el rango actual no es válido: con fechas nulas el backend no filtraría por fecha y la
+ * "comparación" sería contra todo el historial.
+ */
+export function filtroPeriodoAnterior(inicioJS, finJS) {
+  const periodo = periodoDelRango(inicioJS, finJS);
+  if (!esRangoValido(periodo)) return null;
+  const [inicioPrevio, finPrevio] = rangoAnterior(periodo);
+  return {fechaInicio: inicioPrevio.toJSDate(), fechaFin: finPrevio.toJSDate()};
+}
+
 const esActual = ({inicio, unidad}, ahora) => Boolean(unidad) && inicio.hasSame(ahora, unidad);
 
 const SUBTITULOS = {
