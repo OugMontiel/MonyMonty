@@ -9,11 +9,9 @@ import {TABLERO_ERROR_COPY} from "@/features/dashBoard/logic/dashBoardConstants"
 const defaultState = () => ({
   error: null,
   dataDashBoard: {
-    cards: [],
-    // Mismos totales del periodo anterior, para la comparación de las tarjetas
+    cards: {},
     cardsAnterior: {},
-    // Gasto del periodo sin el filtro de categorías: base del "peso" de una categoría
-    gastoSinCategorias: null,
+    gastoSinCategorias: null, 
     rankingCategorias: [],
     listaMovimientos: [],
     listaTransacciones: [],
@@ -32,7 +30,9 @@ const defaultState = () => ({
   },
 });
 
-// `data.data` de una respuesta de Promise.allSettled; undefined si falló o no se pidió
+// formato que devuelve Promise.allSettled(...)
+// Si salió bien: { status: "fulfilled", value: <respuesta de axios> }
+// Si falló: { status: "rejected", reason: <el error> }   
 const datosDe = (resultado) => (resultado.status === "fulfilled" ? resultado.value?.data?.data : undefined);
 
 /**
@@ -68,8 +68,6 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
 
       loadingStore.start("dashboardCards");
       try {
-        // Solo el periodo actual es imprescindible: si fallan las comparaciones, las tarjetas
-        // muestran sus cifras sin insignia de variación ni peso de categoría
         const [actual, previo, sinCategorias] = await Promise.allSettled([
           cars(),
           anterior ? cars(anterior) : null,
@@ -135,7 +133,6 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       try {
         await Promise.all([this.fetchCards(), this.fetchRankingCategorias(), this.fetchListaMovimientos(), this.fetchListaTransacciones()]);
       } catch {
-        // Mensaje para la persona, no el texto técnico de axios (TXT-4)
         this.error = TABLERO_ERROR_COPY.CARGA;
       }
     },
