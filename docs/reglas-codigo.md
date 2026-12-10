@@ -55,3 +55,8 @@ Estándares globales de ingeniería para todo archivo `.js` y `.vue`. Para icono
     `try/catch`.
   - **Seguridad (Hotspots):** prohibido `eval()`, `innerHTML`, `v-html` con datos dinámicos, secretos/tokens hardcodeados y regex
     vulnerables a ReDoS.
+- **COD-16. Acceso defensivo a propiedades y colecciones.** Prohibido acceder directamente a propiedades, índices o `.length` sobre datos de
+  stores, props, parámetros o respuestas HTTP que puedan ser `null` o `undefined`.  Usar siempre encadenamiento opcional (`?.`) con respaldo explícito (`??`), 
+- **COD-17. Stores sin lógica de negocio ni helpers externos.** Los archivos `*Store.js` solo definen estado inicial (`defaultState`),
+  `getters` y `actions` de orquestación. Toda transformación de datos, cálculo de dominio o desempaquetado de respuestas vive en la capa
+  `logic/` del módulo correspondiente y se importa desde el store.
