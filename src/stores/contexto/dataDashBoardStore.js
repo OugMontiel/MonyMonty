@@ -41,6 +41,9 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
 
   // ── Actions ────────────────────────────────────────────────────
   actions: {
+    /**
+     * Carga los totales de las tarjetas del periodo actual, el periodo anterior y el gasto sin categorías.
+     */
     async fetchCards() {
       const loadingStore = useLoadingStore();
       const filterStore = useDashboardFilters();
@@ -61,11 +64,16 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
         this.dataDashBoard.cards = datosDe(actual) ?? {};
         this.dataDashBoard.cardsAnterior = datosDe(previo) ?? {};
         this.dataDashBoard.gastoSinCategorias = datosDe(sinCategorias)?.totalEgresado ?? null;
+      } catch {
+        this.error = TABLERO_ERROR_COPY.CARGA;
       } finally {
         loadingStore.stop("dashboardCards");
       }
     },
 
+    /**
+     * Carga el ranking de categorías según los filtros activos del tablero.
+     */
     async fetchRankingCategorias() {
       const loadingStore = useLoadingStore();
       const {rankingCategorias} = dataMovimientos();
@@ -74,11 +82,16 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       try {
         const data = await rankingCategorias();
         this.dataDashBoard.rankingCategorias = data?.data?.data ?? [];
+      } catch {
+        this.error = TABLERO_ERROR_COPY.CARGA;
       } finally {
         loadingStore.stop("categorias");
       }
     },
 
+    /**
+     * Carga la página actual de movimientos estándar del tablero.
+     */
     async fetchListaMovimientos() {
       const loadingStore = useLoadingStore();
       const {getAllMovimientos} = dataMovimientos();
@@ -90,11 +103,16 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
         });
         this.dataDashBoard.listaMovimientos = data?.data?.data?.data ?? [];
         this.pagination.listaMovimientos.totalData = data?.data?.data?.total ?? 0;
+      } catch {
+        this.error = TABLERO_ERROR_COPY.CARGA;
       } finally {
         loadingStore.stop("dashboardMovimientos");
       }
     },
 
+    /**
+     * Carga la página actual de transferencias del tablero.
+     */
     async fetchListaTransacciones() {
       const loadingStore = useLoadingStore();
       const {getAllMovimientos} = dataMovimientos();
@@ -106,18 +124,19 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
         });
         this.dataDashBoard.listaTransacciones = data?.data?.data?.data ?? [];
         this.pagination.listaTransacciones.totalData = data?.data?.data?.total ?? 0;
+      } catch {
+        this.error = TABLERO_ERROR_COPY.CARGA;
       } finally {
         loadingStore.stop("dashboardTransferencias");
       }
     },
 
+    /**
+     * Limpia el error previo y recarga en paralelo todas las secciones del tablero.
+     */
     async fetchAll() {
       this.error = null;
-      try {
-        await Promise.all([this.fetchCards(), this.fetchRankingCategorias(), this.fetchListaMovimientos(), this.fetchListaTransacciones()]);
-      } catch {
-        this.error = TABLERO_ERROR_COPY.CARGA;
-      }
+      await Promise.all([this.fetchCards(), this.fetchRankingCategorias(), this.fetchListaMovimientos(), this.fetchListaTransacciones()]);
     },
 
     setPaginationListaMovimientos({page, limit}) {
