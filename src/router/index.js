@@ -92,6 +92,10 @@ const router = createRouter({
           // Mismo nombre que el id del ítem en SIDEBAR_SECTIONS para que el menú lo reconozca
           name: "tablero",
           component: Dashboard,
+          meta: {
+            crumb: "Resumen",
+            title: "Mi estado actual",
+          },
         },
         ...rutasDeSecciones,
       ],
