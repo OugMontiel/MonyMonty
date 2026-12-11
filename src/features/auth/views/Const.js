@@ -22,6 +22,12 @@ const DOCUMENTO_LEGAL = "[NIT o documento]";
 const DOMICILIO_LEGAL = "Bucaramanga, Santander, Colombia";
 const CORREO_SOPORTE = "[soporte@tuapp.com]";
 
+// Valores de ?legal= con los que un enlace externo (landing) abre cada documento al cargar
+export const PARAM_LEGAL = {
+  terminos: "terminos",
+  privacidad: "privacidad",
+};
+
 // Constantes de Política de Privacidad (politicaPrivacidad.vue)
 // Pendiente de definir por el responsable del tratamiento (igual que en la política anterior)
 export const CORREO_PRIVACIDAD = "[privacidad@tuapp.com]";
