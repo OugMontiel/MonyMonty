@@ -43,15 +43,15 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       loadingStore.stop("dashboardCards");
     },
 
+    /** Carga el gasto por categoría con todos los filtros vigentes (fechas, cuentas, monedas y categorías). */
     async fetchRankingCategorias() {
       const loadingStore = useLoadingStore();
-      const {rankingTodasLasCategorias} = dataMovimientos();
+      const {rankingCategorias} = dataMovimientos();
 
-      // Sin el filtro de categorías: la dona muestra todas y resalta las elegidas
       loadingStore.start("categorias");
       try {
-        const data = await rankingTodasLasCategorias();
-        this.dataDashBoard.rankingCategorias = data.data.data;
+        const respuesta = await rankingCategorias();
+        this.dataDashBoard.rankingCategorias = respuesta?.data?.data ?? [];
       } finally {
         loadingStore.stop("categorias");
       }

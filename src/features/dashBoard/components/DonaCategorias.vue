@@ -1,31 +1,53 @@
 <script setup>
-import {computed} from "vue";
+import {ref, computed, watch, onMounted} from "vue";
 import {Icon} from "@iconify/vue";
+import Chart from "primevue/chart";
 
 import {useLoadingStore} from "../../../stores/contexto/loadingStore";
 import {useDashboardFilters} from "../../../stores/contexto/filterStore";
 import {dataDashBoardStore} from "../../../stores/contexto/dataDashBoardStore";
 
-import {monedaDona, montoCorto, gruposDelRanking, arcosDe, porcentajeRedondo} from "../logic/donaTablero.js";
+import {
+  monedaDona,
+  montoCorto,
+  porcentajeRedondo,
+  leerTokensDona,
+  gruposDelRanking,
+  datosDona,
+  opcionesDona,
+} from "../logic/donaTablero.js";
 import {DONA_COPY, DONA_RUTA_CATEGORIAS} from "../logic/donaConstants.js";
 
-// Stores
+// Estado y stores
+const raiz = ref(null);
+const tokens = ref({paleta: [], borde: ""});
+const reducirMovimiento = ref(false);
+
 const loadingStore = useLoadingStore();
 const filterStore = useDashboardFilters();
 const storeData = dataDashBoardStore();
 
-const resumen = computed(() => gruposDelRanking(storeData.dataDashBoard.rankingCategorias));
-const arcos = computed(() => arcosDe(resumen.value.grupos));
-const elegidas = computed(() => new Set(filterStore.categorias));
+// Computadas y observadores
+const resumen = computed(() => gruposDelRanking(storeData.dataDashBoard?.rankingCategorias, tokens.value.paleta));
+const elegidas = computed(() => new Set(filterStore.categorias ?? []));
 const hayFiltro = computed(() => elegidas.value.size > 0);
 
-const subtitulo = computed(() => DONA_COPY.subtitulo(filterStore.cuentas.length));
+const subtitulo = computed(() => DONA_COPY.subtitulo(filterStore.cuentas?.length ?? 0));
 
-// Elegida: resaltada; con filtro y no elegida: atenuada
 const filas = computed(() =>
-  resumen.value.grupos.map((g) => {
-    const elegida = elegidas.value.has(g.id);
-    return {...g, elegida, atenuada: hayFiltro.value && !elegida, texto: porcentajeRedondo(g.porcentaje), detalle: monedaDona(g.monto)};
+  resumen.value.grupos.map((g) => ({
+    ...g,
+    elegida: elegidas.value.has(g.id),
+    texto: porcentajeRedondo(g.porcentaje),
+    detalle: monedaDona(g.monto),
+  }))
+);
+
+const datos = computed(() => datosDona(resumen.value.grupos, tokens.value));
+const opciones = computed(() =>
+  opcionesDona(resumen.value.grupos, {
+    reducirMovimiento: reducirMovimiento.value,
+    alTocar: (indice) => alternarCategoria(resumen.value.grupos[indice]?.id),
   })
 );
 
@@ -33,14 +55,33 @@ const descripcion = computed(() =>
   DONA_COPY.aria(monedaDona(resumen.value.total), filas.value.map((f) => `${f.nombre} ${f.texto}`).join(", "))
 );
 
-const alternarCategoria = (id) => {
-  const actuales = filterStore.categorias;
+// Cualquier filtro (fechas, cuentas, monedas o categorías) vuelve a pedir el gasto por categoría
+watch(
+  () => filterStore.query,
+  () => storeData.fetchRankingCategorias()
+);
+
+// Funciones
+
+/**
+ * Suma la categoría al filtro del tablero, o la quita si ya estaba.
+ * @param {string|undefined} id Categoría tocada en la dona o en la lista.
+ */
+function alternarCategoria(id) {
+  if (!id) return;
+  const actuales = filterStore.categorias ?? [];
   filterStore.setCategorias(elegidas.value.has(id) ? actuales.filter((x) => x !== id) : [...actuales, id]);
-};
+}
+
+// Ciclo de vida: el lienzo necesita los colores del tema ya resueltos
+onMounted(() => {
+  tokens.value = leerTokensDona(raiz.value);
+  reducirMovimiento.value = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+});
 </script>
 
 <template>
-  <div class="tema dona" data-theme="light">
+  <div ref="raiz" class="tema dona" data-theme="light">
     <section class="card rise dona-card">
       <div class="card-h">
         <div>
@@ -53,32 +94,20 @@ const alternarCategoria = (id) => {
       </div>
 
       <!-- Cargando -->
-      <div v-if="loadingStore.categorias && filas.length === 0" class="row gap-4 dona-cuerpo">
-        <Skeleton shape="circle" size="150px" />
+      <div v-if="loadingStore.categorias && filas.length === 0" class="row dona-cuerpo">
+        <div class="dona-anillo">
+          <Skeleton shape="circle" width="100%" height="100%" />
+        </div>
         <div class="col grow dona-filas">
           <Skeleton v-for="n in 4" :key="n" height="1.25rem" />
         </div>
       </div>
 
       <!-- Con gastos -->
-      <div v-else-if="filas.length > 0" class="row gap-4 dona-cuerpo">
-        <div class="dona-anillo" role="img" :aria-label="descripcion">
-          <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
-            <circle class="dona-fondo" cx="75" cy="75" r="63"></circle>
-            <circle
-              v-for="arco in arcos"
-              :key="arco.id"
-              class="dona-arco"
-              :class="{'is-dim': hayFiltro && !elegidas.has(arco.id)}"
-              pathLength="100"
-              cx="75"
-              cy="75"
-              r="63"
-              transform="rotate(-90 75 75)"
-              :style="{stroke: arco.color, strokeDasharray: `${arco.largo} 100`, strokeDashoffset: arco.desfase}"
-            ></circle>
-          </svg>
-          <div class="dona-centro">
+      <div v-else-if="filas.length > 0" class="row dona-cuerpo">
+        <div class="dona-anillo">
+          <Chart type="doughnut" :data="datos" :options="opciones" class="dona-chart" role="img" :aria-label="descripcion" />
+          <div class="dona-centro" aria-hidden="true">
             <div class="t-xs muted">{{ DONA_COPY.TOTAL }}</div>
             <b class="t-h3 num">{{ montoCorto(resumen.total) }}</b>
           </div>
@@ -90,10 +119,9 @@ const alternarCategoria = (id) => {
             :key="fila.id"
             type="button"
             class="t-sm dona-fila"
-            :class="{'is-on': fila.elegida, 'is-dim': fila.atenuada}"
+            :class="{'is-on': fila.elegida}"
             :aria-pressed="fila.elegida"
-            :aria-label="DONA_COPY.filtrar(fila.nombre)"
-            :title="fila.detalle"
+            :aria-label="`${DONA_COPY.filtrar(fila.nombre)}: ${fila.detalle}`"
             @click="alternarCategoria(fila.id)"
           >
             <i class="punto" :style="{background: fila.color}"></i>
@@ -129,54 +157,42 @@ const alternarCategoria = (id) => {
 
 .dona-cuerpo {
   align-items: center;
+  gap: var(--space-4);
 }
 
+/* Tamaño del anillo a partir de la escala de espacios (ARQ-2): 3 × 48 = 144 */
 .dona-anillo {
   position: relative;
   display: grid;
   place-items: center;
-  width: 150px;
-  height: 150px;
+  width: calc(var(--space-12) * 3);
+  aspect-ratio: 1;
   flex: none;
 }
 
-.dona-centro {
+.dona-chart {
   position: absolute;
+  inset: 0;
+}
+
+/* El total va sobre el hueco del anillo; no bloquea el puntero sobre los arcos */
+.dona-centro {
+  position: relative;
   text-align: center;
-}
-
-.dona-fondo,
-.dona-arco {
-  fill: none;
-  stroke-width: 16;
-}
-
-.dona-fondo {
-  stroke: var(--surface-2);
-}
-
-.dona-arco {
-  transition:
-    stroke-dasharray var(--dur-slow) var(--ease-out),
-    stroke-dashoffset var(--dur-slow) var(--ease-out),
-    opacity var(--dur-base);
-}
-
-.dona-arco.is-dim {
-  opacity: 0.3;
+  pointer-events: none;
 }
 
 .dona-filas {
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .dona-fila {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -186,7 +202,6 @@ const alternarCategoria = (id) => {
   cursor: pointer;
   transition:
     background var(--dur-fast),
-    opacity var(--dur-base),
     box-shadow var(--dur-base);
 }
 
@@ -199,30 +214,26 @@ const alternarCategoria = (id) => {
   box-shadow: inset 3px 0 0 var(--brand);
 }
 
-.dona-fila.is-dim {
-  opacity: 0.45;
-}
-
 .dona-fila:focus-visible {
   outline: 2px solid var(--brand-strong);
   outline-offset: 1px;
 }
 
 .dona-ayuda {
-  padding: 6px 10px 0;
+  padding: var(--space-2) var(--space-3) 0;
 }
 
 .dona-vacio {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 28px 12px;
+  gap: var(--space-1);
+  padding: var(--space-6) var(--space-3);
   text-align: center;
 }
 
 .dona-vacio-ico {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   background: var(--surface-2);
   color: var(--ink-muted);
 }
@@ -231,8 +242,8 @@ const alternarCategoria = (id) => {
   margin: 0;
 }
 
-/* En pantallas angostas la lista va debajo de la dona */
-@media (max-width: 480px) {
+/* En móvil la lista va debajo de la dona */
+@media (max-width: 720px) {
   .dona-cuerpo {
     flex-direction: column;
     align-items: stretch;
@@ -244,7 +255,6 @@ const alternarCategoria = (id) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dona-arco,
   .dona-fila {
     transition: none;
   }
