@@ -1,10 +1,15 @@
 import {defineStore} from "pinia";
-import {DateTime} from "luxon";
+
+import {rangoDelPeriodo, rangoDesdeFechas, periodoDeRango} from "@/features/dashBoard/logic/filtrosTablero.js";
+import {PERIODO_TABLERO_DEFECTO} from "@/features/dashBoard/logic/dashBoardConstants.js";
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
-const defaultRange = () => [DateTime.now().startOf("month").toJSDate(), DateTime.now().endOf("month").toJSDate()];
+// La API recibe fechas JS: la conversión desde Luxon ocurre solo aquí
+const rangeOf = (periodo) => rangoDelPeriodo(periodo).map((fecha) => fecha.toJSDate());
+const defaultRange = () => rangeOf(PERIODO_TABLERO_DEFECTO);
 
 const defaultState = () => ({
+  periodo: PERIODO_TABLERO_DEFECTO,
   dateRange: defaultRange(),
   cuentas: [],
   monedas: [],
@@ -42,6 +47,28 @@ export const useDashboardFilters = defineStore("filter", {
   actions: {
     setDateRange(range) {
       this.dateRange = range ?? defaultRange();
+    },
+
+    /** Semana, mes o año en curso: actualiza el rango de fechas que se envía a la API */
+    setPeriodo(periodo) {
+      this.periodo = periodo;
+      this.dateRange = rangeOf(periodo);
+    },
+
+    /**
+     * Rango completo elegido en el DatePicker (fechas JS). Semana, Mes o Año quedan marcados solo si el
+     * rango coincide con el periodo en curso; si no, ninguno. Sin las dos fechas no cambia nada.
+     */
+    setRango(inicioJS, finJS) {
+      const rango = rangoDesdeFechas(inicioJS, finJS);
+      if (!rango) return;
+      this.periodo = periodoDeRango(rango);
+      this.dateRange = rango.map((fecha) => fecha.toJSDate());
+    },
+
+    /** Quita los filtros de cuentas y categorías, sin cambiar el periodo */
+    clearSeleccion() {
+      this.$patch({cuentas: [], categorias: []});
     },
 
     clearDates() {
