@@ -29,9 +29,7 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
   state: () => defaultState(),
 
   // ── Getters ────────────────────────────────────────────────────
-  getters: {
-    hasRankingCategorias: (state) => state.dataDashBoard.rankingCategorias.length > 0,
-  },
+  getters: {},
 
   // ── Actions ────────────────────────────────────────────────────
   actions: {
@@ -45,14 +43,18 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       loadingStore.stop("dashboardCards");
     },
 
+    /** Carga el gasto por categoría con todos los filtros vigentes (fechas, cuentas, monedas y categorías). */
     async fetchRankingCategorias() {
       const loadingStore = useLoadingStore();
       const {rankingCategorias} = dataMovimientos();
 
       loadingStore.start("categorias");
-      const data = await rankingCategorias();
-      this.dataDashBoard.rankingCategorias = data.data.data;
-      loadingStore.stop("categorias");
+      try {
+        const respuesta = await rankingCategorias();
+        this.dataDashBoard.rankingCategorias = respuesta?.data?.data ?? [];
+      } finally {
+        loadingStore.stop("categorias");
+      }
     },
 
     async fetchListaMovimientos() {
