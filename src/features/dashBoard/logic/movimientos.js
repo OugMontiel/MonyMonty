@@ -3,6 +3,8 @@ import {useDashboardFilters} from "@/stores/contexto/filterStore";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+export const datosDe = (resultado) => (resultado?.status === "fulfilled" ? resultado.value?.data?.data : undefined);
+
 export function dataMovimientos() {
   const filterStore = useDashboardFilters();
 
@@ -10,15 +12,13 @@ export function dataMovimientos() {
     // Merge params from store
     const body = {...filterStore.query, ...payload};
 
-    // lógica aquí
-    const res = await axios.post(`${API_URL}${endpoint}`, body, {
+    // axios rechaza las respuestas fuera de 2xx: cualquier respuesta que llega aquí es válida
+    return axios.post(`${API_URL}${endpoint}`, body, {
       withCredentials: true,
     });
-    if (res.status === 200) {
-      return {...res};
-    }
   };
-  const cars = () => request("movimiento/dashboard");
+  // `cambios` reemplaza parte de los filtros (otro rango de fechas, o categorias: undefined para quitarlas)
+  const cars = (cambios = {}) => request("movimiento/dashboard", cambios);
   const rankingCategorias = () => request("movimiento/ranking");
   const getAllMovimientos = (page = 1, limit = 10, filters = {}) => {
     const payload = {page, limit};

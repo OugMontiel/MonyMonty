@@ -6,6 +6,7 @@ import DashBoardMovimientos from "../components/DashBoardMovimientos.vue";
 import DashBoardTransferencias from "../components/DashBoardTransferencias.vue";
 import CategoriaRanking from "../components/CategoriaRanking.vue";
 import DashboardFilters from "../components/DashboardFilters.vue";
+import DashBoardError from "../components/DashBoardError.vue";
 
 import {dataDashBoardStore} from "../../../stores/contexto/dataDashBoardStore";
 
@@ -21,6 +22,9 @@ onMounted(() => {
   <div class="w-full px-4 py-6 gap-4 flex flex-col">
     <!-- Filtros Globales -->
     <DashboardFilters />
+
+    <!-- Aviso si falló alguna carga del tablero -->
+    <DashBoardError />
 
     <!-- Grid de las Cards -->
     <DashBoardCards />
