@@ -26,7 +26,7 @@ onMounted(() => {
     <!-- Grid de las Cards -->
     <DashBoardCards />
 
-    <!-- Flujo de dinero de los últimos meses -->
+    <!-- Flujo de dinero del periodo filtrado -->
     <FlujoDinero />
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- Tabla de Movimientos y Transferencias -->

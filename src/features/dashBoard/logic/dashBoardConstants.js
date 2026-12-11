@@ -152,3 +152,41 @@ export const HEADER_COPY = {
   ERROR_CONEXION_SUMMARY: "Sin conexión",
   ERROR_CONEXION_DETAIL: "No pudimos cargar tu perfil. Revisa tu conexión e inténtalo de nuevo.",
 };
+
+// ─── Gráfica Flujo de dinero (S17) ──────────────────────────────────────────
+export const LOCALE_TABLERO = "es-CO";
+export const DIVISA_TABLERO = "COP";
+
+/**
+ * Agrupación de la gráfica según el largo del rango filtrado: se usa la primera cuyo `maxDias` lo cubra.
+ * Los topes limitan los tramos (una petición por tramo) a 14 como máximo.
+ */
+export const GRANULARIDADES_FLUJO = [
+  {unidad: "day", maxDias: 14, nombre: "día", formatoEtiqueta: "d LLL", formatoDetalle: "d 'de' LLLL"},
+  {unidad: "week", maxDias: 92, nombre: "semana", formatoEtiqueta: "d LLL", formatoDetalle: "'Semana del' d 'de' LLLL"},
+  {unidad: "month", maxDias: 366, nombre: "mes", formatoEtiqueta: "LLL yy", formatoDetalle: "LLLL 'de' yyyy"},
+  {unidad: "year", maxDias: Infinity, nombre: "año", formatoEtiqueta: "yyyy", formatoDetalle: "yyyy"},
+];
+
+// Tokens de tema.css que pinta la gráfica (el lienzo de Chart.js no lee variables CSS)
+export const TOKENS_FLUJO = {
+  ingresos: "--income",
+  ingresosFondo: "--income-tint",
+  gastos: "--expense",
+  gastosFondo: "--expense-tint",
+  guias: "--line",
+  texto: "--ink-muted",
+  fuente: "--font-sans",
+};
+
+// Trazo de la gráfica, en px de lienzo (Chart.js no admite tokens CSS)
+export const TRAZO_FLUJO = {GROSOR: 2.5, PUNTO: 3, PUNTO_ACTIVO: 5, CURVA: 0.35, TEXTO_EJE: 11};
+
+export const FLUJO_COPY = {
+  TITULO: "Flujo de dinero",
+  INGRESOS: "Ingresos",
+  GASTOS: "Gastos",
+  subtitulo: (nombreUnidad, conFiltros) => `Por ${nombreUnidad} · ${conFiltros ? "con tus filtros" : "todas tus cuentas"}`,
+  VACIO: "Aún no hay movimientos en este periodo. Cambia las fechas o registra un movimiento para ver tu flujo.",
+  aria: (tramo, ingresos, gastos) => `Flujo de dinero del periodo filtrado. En ${tramo}: ingresos ${ingresos}, gastos ${gastos}.`,
+};

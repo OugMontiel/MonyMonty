@@ -26,7 +26,12 @@ export function dataMovimientos() {
     return request("movimiento/list", payload);
   };
 
-  // Totales de otro rango de fechas, con el resto de filtros vigentes (gráfica de flujo)
+  /**
+   * Totales de otro rango de fechas, con el resto de filtros vigentes (gráfica de flujo).
+   * @param {Date} fechaInicio Inicio del rango.
+   * @param {Date} fechaFin Fin del rango.
+   * @returns {Promise<object|undefined>} Respuesta de la API con `data.data.totalIngresado` y `data.data.totalEgresado`.
+   */
   const totalesDelRango = (fechaInicio, fechaFin) => request("movimiento/dashboard", {fechaInicio, fechaFin});
 
   return {
