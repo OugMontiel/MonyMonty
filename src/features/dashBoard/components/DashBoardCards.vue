@@ -33,7 +33,6 @@ const anteriores = computed(() => storeData.dataDashBoard.cardsAnterior ?? {});
 const periodo = computed(() => periodoDelRango(filterStore.fechaInicio, filterStore.fechaFin));
 const comparacion = computed(() => textoComparacion(periodo.value));
 
-// "Acumulado de diciembre · 2 cuentas"
 const subtitulo = computed(() => {
   const base = subtituloPeriodo(periodo.value);
   const cuentas = filterStore.cuentas.length;
@@ -43,7 +42,6 @@ const subtitulo = computed(() => {
 const tarjetas = computed(() => {
   const {totalDisponible = 0, totalIngresado = 0, totalEgresado = 0} = totales.value;
   const previo = anteriores.value;
-  // Los gastos se muestran como cifra negativa
   return [
     {
       ...KPI_TARJETAS.DISPONIBLE,

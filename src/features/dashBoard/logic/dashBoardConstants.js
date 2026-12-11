@@ -77,11 +77,9 @@ export const MOVEMENTS_HELP_TEXT = {
   TRANSFERENCIA: "Movimientos entre tus cuentas sin efecto en el balance neto.",
 };
 
-// ─── Tarjetas KPI del tablero (S17) ─────────────────────────────────────────
 export const LOCALE_TABLERO = "es-CO";
 export const DIVISA_TABLERO = "COP";
 
-// Unidades de Luxon que se reconocen en el rango de fechas, en orden de prioridad
 export const UNIDADES_PERIODO = ["week", "month", "year"];
 
 export const META_AHORRO_PCT = 30;
@@ -114,7 +112,6 @@ export const KPI_COPY = {
   SIN_DATO: "—",
 };
 
-// ─── Aviso de error de carga del tablero ────────────────────────────────────
 export const TABLERO_ERROR_COPY = {
   CARGA: "No pudimos cargar todo tu tablero. Revisa tu conexión e inténtalo de nuevo.",
   REINTENTAR: "Reintentar",
