@@ -6,6 +6,7 @@ import DashBoardMovimientos from "../components/DashBoardMovimientos.vue";
 import DashBoardTransferencias from "../components/DashBoardTransferencias.vue";
 import CategoriaRanking from "../components/CategoriaRanking.vue";
 import DashboardFilters from "../components/DashboardFilters.vue";
+import FlujoDinero from "../components/FlujoDinero.vue";
 
 import {dataDashBoardStore} from "../../../stores/contexto/dataDashBoardStore";
 
@@ -24,6 +25,9 @@ onMounted(() => {
 
     <!-- Grid de las Cards -->
     <DashBoardCards />
+
+    <!-- Flujo de dinero del periodo filtrado -->
+    <FlujoDinero />
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- Tabla de Movimientos y Transferencias -->
       <div class="col-span-1 p-4 overflow-hidden flex flex-col gap-6">

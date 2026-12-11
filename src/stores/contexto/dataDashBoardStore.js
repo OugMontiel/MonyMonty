@@ -1,4 +1,5 @@
 import {defineStore} from "pinia";
+import {pedirFlujo} from "@/features/dashBoard/logic/flujoTablero";
 import {dataMovimientos} from "@/features/dashBoard/logic/movimientos";
 import {useLoadingStore} from "./loadingStore";
 
@@ -9,6 +10,8 @@ const defaultState = () => ({
     rankingCategorias: [],
     listaMovimientos: [],
     listaTransacciones: [],
+    // Totales del periodo filtrado, agrupados por día, semana, mes o año (de más antiguo a más reciente)
+    flujo: {nombreUnidad: "", serie: []},
   },
   pagination: {
     listaMovimientos: {
@@ -81,9 +84,26 @@ export const dataDashBoardStore = defineStore("dataDashBoardStore", {
       loadingStore.stop("dashboardTransferencias");
     },
 
+    /** Carga la gráfica de flujo de dinero con el rango y los filtros vigentes. */
+    async fetchFlujo() {
+      const loadingStore = useLoadingStore();
+      loadingStore.start("dashboardFlujo");
+      try {
+        this.dataDashBoard.flujo = await pedirFlujo();
+      } finally {
+        loadingStore.stop("dashboardFlujo");
+      }
+    },
+
     async fetchAll() {
       try {
-        await Promise.all([this.fetchCards(), this.fetchRankingCategorias(), this.fetchListaMovimientos(), this.fetchListaTransacciones()]);
+        await Promise.all([
+          this.fetchCards(),
+          this.fetchRankingCategorias(),
+          this.fetchListaMovimientos(),
+          this.fetchListaTransacciones(),
+          this.fetchFlujo(),
+        ]);
       } catch (err) {
         this.error = err.message ?? "Error al cargar movimientos";
       }
