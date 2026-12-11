@@ -592,7 +592,18 @@
   padding: var(--space-5) var(--space-8);
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(10px);
+  border-bottom: 1px solid transparent;
   animation: fade var(--dur-slow) var(--ease-out) both;
+  transition:
+    background var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+/* Con la página desplazada la barra se oscurece y se separa del contenido que pasa por debajo */
+.tema .barra-superior.is-scrolled {
+  background: color-mix(in srgb, var(--surface-2) 96%, transparent);
+  border-bottom-color: var(--line);
+  box-shadow: var(--shadow-sm);
 }
 .tema .barra-superior > .grow {
   min-width: 220px;
@@ -2145,6 +2156,15 @@
   .tema .barra-superior .t-h1 {
     font-size: 22px;
     line-height: 28px;
+  }
+  .tema .barra-superior > .grow {
+    min-width: 0;
+  }
+  .tema .barra-superior > .grow > .crumb,
+  .tema .barra-superior > .grow > .t-h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .tema .content {
     padding: 0 16px 24px;
