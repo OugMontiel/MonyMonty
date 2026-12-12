@@ -1,4 +1,4 @@
-import {EDAD_MINIMA, TRIAL_DIAS} from "../logic/registroConstants.js";
+import {EDAD_MINIMA} from "../logic/registroConstants.js";
 
 // Constantes del panel informativo (infoLogin.vue)
 export const TITULOS = [
@@ -179,7 +179,7 @@ export const SECCIONES_TERMINOS = [
     resumen: "El plan Gratis no tiene costo. Básico y Premium se cobran por periodo y puedes cancelarlos cuando quieras.",
     lineas: [
       "El plan Gratis no tiene costo ni fecha de vencimiento. Los planes Básico y Premium tienen las funciones y el precio que se muestran al elegirlos, en pesos colombianos e incluyendo los impuestos que apliquen.",
-      `Los planes de pago pueden incluir una prueba gratis de ${TRIAL_DIAS} días. No te cobramos durante la prueba; antes de que termine te recordamos la fecha del primer cobro. Si no confirmas el pago, tu cuenta sigue en el plan Gratis con todos tus datos.`,
+      "Los planes de pago pueden incluir una prueba gratis por los días indicados al elegir el plan. No te cobramos durante la prueba; antes de que termine te recordamos la fecha del primer cobro. Si no confirmas el pago, tu cuenta sigue en el plan Gratis con todos tus datos.",
       "Las suscripciones se renuevan al final de cada periodo (mensual o anual) por el mismo valor, salvo que las canceles antes de la fecha de renovación.",
       "Si cambiamos el precio de un plan, te avisaremos con al menos 30 días de anticipación. El nuevo precio aplicará desde tu siguiente renovación y podrás cancelar antes si no estás de acuerdo.",
       "Los pagos los procesa una pasarela de pagos externa. MonyMonty no almacena los datos completos de tu tarjeta.",
