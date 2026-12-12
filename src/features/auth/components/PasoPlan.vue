@@ -132,8 +132,8 @@ async function cargarPlanes() {
   cargandoPlanes.value = false;
 }
 
-onMounted(() => {
-  cargarPlanes();
+onMounted(async () => {
+  await cargarPlanes();
 });
 </script>
 
@@ -141,19 +141,19 @@ onMounted(() => {
   <div class="tema" data-theme="light">
     <div class="paso-plan">
       <div class="row between paso-plan-ancho">
-        <img :src="logo" alt="MonyMonty" style="height: 40px; width: auto" />
-        <div style="width: 280px; max-width: 50%">
+        <img :src="logo" alt="MonyMonty" class="paso-plan-logo" />
+        <div class="paso-plan-pasos">
           <PasosRegistro :paso="3" />
         </div>
       </div>
 
-      <div class="col gap-2 rise" style="text-align: center; align-items: center; max-width: 660px">
-        <h1 class="t-h1" style="font-size: 34px; line-height: 40px">Elige cómo quieres empezar</h1>
+      <div class="col gap-2 rise paso-plan-cabecera">
+        <h1 class="t-h1">Elige cómo quieres empezar</h1>
         <p class="muted">
           Empezar en Gratis no cuesta nada.
           <template v-if="maxDiasPrueba > 0">
             Si eliges un plan de pago, lo pruebas hasta
-            <b style="color: var(--ink)">{{ maxDiasPrueba }} días gratis</b> y decides antes de pagar.
+            <b class="paso-plan-destacado">{{ maxDiasPrueba }} días gratis</b> y decides antes de pagar.
           </template>
         </p>
 
@@ -192,7 +192,7 @@ onMounted(() => {
               type="button"
               :class="{'is-on': d.codigoIso === divisa}"
               :aria-pressed="d.codigoIso === divisa"
-              :title="d.nombreDivisa"
+              :aria-label="d.nombreDivisa"
               @click="divisa = d.codigoIso"
             >
               {{ d.codigoIso }}
@@ -227,7 +227,7 @@ onMounted(() => {
       </div>
 
       <template v-else>
-        <div class="planes" role="radiogroup" aria-label="Planes disponibles">
+        <div class="paso-plan-planes" role="radiogroup" aria-label="Planes disponibles">
           <button
             v-for="(p, k) in tarjetas"
             :key="p.id"
@@ -239,34 +239,34 @@ onMounted(() => {
             :style="{'--i': k + 1}"
             @click="plan = p.id"
           >
-            <span v-if="p.insignia" class="badge insignia" :class="p.insigniaTono">{{ p.insignia }}</span>
+            <span v-if="p.insignia" class="badge paso-plan-insignia" :class="p.insigniaTono">{{ p.insignia }}</span>
             <span class="row between">
               <span class="ico sm" :class="p.tono"><Icon :icon="p.icono" :width="18" :height="18" /></span>
               <span class="radio" :class="{'is-on': p.activo}"></span>
             </span>
-            <span class="t-h2 bloque" style="margin-top: 14px">{{ p.nombre }}</span>
-            <span class="row gap-1" style="align-items: baseline; margin: 6px 0 2px">
+            <span class="t-h2 paso-plan-bloque paso-plan-nombre">{{ p.nombre }}</span>
+            <span class="row gap-1 paso-plan-precio">
               <span class="t-amt-lg">{{ p.precio }}</span>
               <span class="t-sm muted">{{ p.cadencia }}</span>
             </span>
-            <span class="t-xs muted bloque" style="min-height: 16px">{{ p.nota }}</span>
-            <span class="t-sm muted bloque" style="margin-top: 6px; min-height: 40px">{{ p.descripcion }}</span>
+            <span class="t-xs muted paso-plan-bloque paso-plan-nota">{{ p.nota }}</span>
+            <span class="t-sm muted paso-plan-bloque paso-plan-descripcion">{{ p.descripcion }}</span>
             <hr class="divider" />
             <span class="col gap-2 t-sm">
-              <span v-for="c in p.caracteristicas" :key="c" class="row gap-2" style="align-items: flex-start">
-                <span class="income" style="flex: none"><Icon icon="ion:checkmark-outline" :width="16" :height="16" /></span>{{ c }}
+              <span v-for="c in p.caracteristicas" :key="c" class="row gap-2 paso-plan-item">
+                <span class="income paso-plan-check"><Icon icon="ion:checkmark-outline" :width="16" :height="16" /></span>{{ c }}
               </span>
             </span>
           </button>
         </div>
 
-        <div class="banner info rise paso-plan-ancho" style="--i: 3">
+        <div class="banner info rise paso-plan-ancho" :style="{'--i': tarjetas.length + 1}">
           <Icon icon="ion:information-circle-outline" :width="18" :height="18" />
           <span class="t-sm">{{ textoInfo }}</span>
         </div>
       </template>
 
-      <div class="row gap-3 paso-plan-ancho" style="justify-content: flex-end">
+      <div class="row gap-3 paso-plan-ancho paso-plan-acciones">
         <button type="button" class="btn lg ghost" :disabled="cargando" @click="$emit('atras')">
           <Icon icon="ion:arrow-back-outline" :width="18" :height="18" />Atrás
         </button>
@@ -288,17 +288,37 @@ onMounted(() => {
 .paso-plan {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 32px 24px 48px;
+  padding: var(--space-8) var(--space-6) var(--space-12);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 26px;
+  gap: var(--space-6);
 }
 
 /* Ancho para tres tarjetas de plan lado a lado */
 .paso-plan-ancho {
   width: 100%;
   max-width: 1000px;
+}
+
+.paso-plan-logo {
+  height: calc(var(--space-8) + var(--space-2));
+  width: auto;
+}
+
+.paso-plan-pasos {
+  width: 280px;
+  max-width: 50%;
+}
+
+.paso-plan-cabecera {
+  text-align: center;
+  align-items: center;
+  max-width: 660px;
+}
+
+.paso-plan-destacado {
+  color: var(--ink);
 }
 
 .paso-plan-controles {
@@ -316,31 +336,61 @@ onMounted(() => {
   gap: var(--space-3);
 }
 
-.planes {
+.paso-plan-planes {
   width: 100%;
   max-width: 1000px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 18px;
+  gap: var(--space-5);
 }
 
 /* El plan es un <button>: se reinician sus estilos para que se lea como tarjeta */
-.planes .plan {
+.paso-plan-planes .plan {
   display: block;
   text-align: left;
   font: inherit;
   color: inherit;
 }
 
-.bloque {
+.paso-plan-bloque {
   display: block;
 }
 
-.insignia {
+.paso-plan-nombre {
+  margin-top: var(--space-4);
+}
+
+.paso-plan-precio {
+  align-items: baseline;
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.paso-plan-nota {
+  min-height: var(--space-4);
+}
+
+.paso-plan-descripcion {
+  margin-top: var(--space-2);
+  min-height: calc(var(--space-8) + var(--space-2));
+}
+
+.paso-plan-item {
+  align-items: flex-start;
+}
+
+.paso-plan-check {
+  flex: none;
+}
+
+.paso-plan-insignia {
   position: absolute;
-  top: -12px;
-  left: 20px;
+  top: calc(var(--space-3) * -1);
+  left: var(--space-5);
   box-shadow: var(--shadow-sm);
+}
+
+.paso-plan-acciones {
+  justify-content: flex-end;
 }
 
 .ico.neutro {
