@@ -54,7 +54,8 @@ const form = reactive({
   clave: "",
   confirmar: "",
   aceptaLegal: false,
-  plan: "free",
+  plan: "",
+  tarifaId: "",
 });
 
 const verClave = ref(false);
@@ -184,6 +185,7 @@ async function crearCuenta() {
       email: form.email.trim(),
       password: form.clave,
       planId: form.plan,
+      tarifaId: form.tarifaId,
       acceptLegal: form.aceptaLegal,
     });
 
@@ -216,7 +218,14 @@ async function crearCuenta() {
 </script>
 
 <template>
-  <PasoPlan v-if="paso === PASOS_REGISTRO.length" v-model:plan="form.plan" :cargando="loading" @atras="volver" @crear="crearCuenta" />
+  <PasoPlan
+    v-if="paso === PASOS_REGISTRO.length"
+    v-model:plan="form.plan"
+    v-model:tarifa-id="form.tarifaId"
+    :cargando="loading"
+    @atras="volver"
+    @crear="crearCuenta"
+  />
 
   <AuthSplit v-else :info-start="paso + 1" :ancho="440" :enlaces-legales="false">
     <template #cabecera>
